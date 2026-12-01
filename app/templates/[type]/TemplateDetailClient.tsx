@@ -532,8 +532,10 @@ export default function TemplateDetailClient({ type }: { type: string }) {
                   >
                     Use this template
                   </Link>
-                  {/* Legacy templates share one generic download, so they're deploy-only for now */}
-                  {galleryTemplate.price && galleryTemplate.kit ? (
+                  {/* Every priced template can also be bought as a one-page HTML starter.
+                      The copy below says plainly what that file is, so nobody expects
+                      the full feature list of a finished kit. */}
+                  {galleryTemplate.price ? (
                     <button
                       type="button"
                       onClick={buy}
@@ -546,11 +548,18 @@ export default function TemplateDetailClient({ type }: { type: string }) {
                 </>
               )}
             </div>
-            {isKit && (
+            {isKit ? (
               <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
                 One-off payment. Instant download. Free bug fixes for life.
               </p>
-            )}
+            ) : galleryTemplate.price ? (
+              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+                Publish with us, or pay £{galleryTemplate.price} once for the HTML: a single-page
+                starter in this style with 12 colour palettes and a contact form, which you edit in
+                any text editor and host free. The extras listed below are built for you when you
+                publish on CraftMyPage.
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
