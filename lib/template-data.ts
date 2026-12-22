@@ -571,6 +571,11 @@ export function getTemplateDetail(type: string): TemplateDetail {
   return templateDetails[type] || templateDetails.standard
 }
 
+/** Only finished kits are sold as downloads. The others all share one generic page, so selling it under each name would mislead buyers. */
+export function downloadPrice(t: Pick<Template, 'price' | 'kit'>): number | null {
+  return t.kit && t.price ? t.price : null
+}
+
 export function getTemplate(type: string): Template | undefined {
   return templates.find((t) => t.type === type)
 }

@@ -99,7 +99,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <p className="mt-2 text-neutral-600 dark:text-neutral-400">{template.description}</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href={`/templates/${template.type}`} className="rounded-lg bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700">
-                See the template{template.price ? `, £${template.price}` : ''}
+                See the template{template.kit && template.price ? `, £${template.price}` : ''}
               </Link>
               {template.demoUrl && (
                 <a href={template.demoUrl} className="rounded-lg border border-neutral-300 dark:border-neutral-700 px-5 py-2.5 font-medium text-neutral-900 dark:text-white hover:bg-neutral-50 dark:hover:bg-neutral-900">

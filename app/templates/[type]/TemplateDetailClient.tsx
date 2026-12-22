@@ -532,32 +532,12 @@ export default function TemplateDetailClient({ type }: { type: string }) {
                   >
                     Use this template
                   </Link>
-                  {/* Every priced template can also be bought as a one-page HTML starter.
-                      The copy below says plainly what that file is, so nobody expects
-                      the full feature list of a finished kit. */}
-                  {galleryTemplate.price ? (
-                    <button
-                      type="button"
-                      onClick={buy}
-                      disabled={buying}
-                      className="inline-flex items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700 px-6 py-3.5 text-base font-semibold text-neutral-800 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-60"
-                    >
-                      {buying ? 'Opening checkout…' : `Download the HTML · £${galleryTemplate.price}`}
-                    </button>
-                  ) : null}
                 </>
               )}
             </div>
             {isKit ? (
               <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
                 One-off payment. Instant download. Free bug fixes for life.
-              </p>
-            ) : galleryTemplate.price ? (
-              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
-                Publish with us, or pay £{galleryTemplate.price} once for the HTML: a single-page
-                starter in this style with 12 colour palettes and a contact form, which you edit in
-                any text editor and host free. The extras listed below are built for you when you
-                publish on CraftMyPage.
               </p>
             ) : null}
           </div>

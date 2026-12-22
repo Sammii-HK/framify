@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { templates, getTemplate, getTemplateDetail } from '@/lib/template-data'
+import { downloadPrice, templates, getTemplate, getTemplateDetail } from '@/lib/template-data'
 import TemplateDetailClient from './TemplateDetailClient'
 
 const BASE = 'https://craftmypage.com'
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   const title = detail.seoTitle || `${template.name} Website Template for ${template.bestFor.split(',')[0]}`
   const description =
     detail.seoDescription ||
-    `${template.description} Best for ${template.bestFor.toLowerCase()}. Deploy it on CraftMyPage in minutes${template.price ? ` or download the HTML for £${template.price}` : ''}.`
+    `${template.description} Best for ${template.bestFor.toLowerCase()}. Deploy it on CraftMyPage in minutes${downloadPrice(template) ? ` or download the HTML for £${template.price}` : ''}.`
   const url = `${BASE}/templates/${type}`
   const image = template.preview?.og || `/api/template/${type}/preview`
 
@@ -59,11 +59,11 @@ export default async function TemplatePage({ params }: { params: Promise<{ type:
       image: template.preview ? `${BASE}${template.preview.og}` : `${BASE}/api/template/${type}/preview`,
       brand: { '@type': 'Brand', name: 'CraftMyPage' },
       category: 'Website templates',
-      ...(template.price
+      ...(downloadPrice(template)
         ? {
             offers: {
               '@type': 'Offer',
-              price: template.price.toFixed(2),
+              price: template.price!.toFixed(2),
               priceCurrency: 'GBP',
               availability: 'https://schema.org/InStock',
               url,

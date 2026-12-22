@@ -10,7 +10,7 @@ import {
   detectCurrency,
 } from '@/lib/stripe'
 import type { SubscriptionTier, SubscriptionInterval } from '@/lib/stripe'
-import { getTemplate } from '@/lib/template-data'
+import { downloadPrice, getTemplate } from '@/lib/template-data'
 import { quoteDomainPricePence } from '@/lib/domain-pricing'
 
 const VALID_SUBSCRIPTION_TIERS: SubscriptionTier[] = ['starter', 'pro']
@@ -148,12 +148,12 @@ export async function POST(req: NextRequest) {
       // Name and price come from template-data.ts, never from the request body,
       // so a buyer can't change what they pay.
       const galleryTemplate = getTemplate(String(body.templateType || ''))
-      if (!galleryTemplate || !galleryTemplate.price) {
+      const priceGbp = galleryTemplate ? downloadPrice(galleryTemplate) : null
+      if (!galleryTemplate || !priceGbp) {
         return NextResponse.json({ error: 'Unknown template' }, { status: 400 })
       }
       const templateType = galleryTemplate.type
       const templateName = galleryTemplate.productName ? `${galleryTemplate.productName} website template` : galleryTemplate.name
-      const priceGbp = galleryTemplate.price
 
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://craftmypage.com'
       const currency = detectCurrency(
