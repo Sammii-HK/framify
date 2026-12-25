@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth0 } from '@/lib/auth0'
 import { prisma } from '@/lib/prisma'
 import { getWebAnalytics } from '@/lib/cloudflare'
+import { findOrCreateUser } from '@/lib/users'
 
 /**
  * GET /api/sites/[id]/analytics
  * Returns basic analytics for a site (form submissions count).
- * Only accessible to the site owner on Launch plan.
+ * Only the site's owner can read it.
  */
 export async function GET(
   req: NextRequest,
@@ -23,22 +24,7 @@ export async function GET(
 
     const { id: siteId } = await params
 
-    // Find user by email
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true, plan: true },
-    })
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
-
-    if (user.plan !== 'launch') {
-      return NextResponse.json(
-        { error: 'Analytics is available on the Launch plan' },
-        { status: 403 }
-      )
-    }
+    const user = await findOrCreateUser(session.user)
 
     // Verify ownership
     const site = await prisma.site.findFirst({

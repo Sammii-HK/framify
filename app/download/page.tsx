@@ -41,7 +41,7 @@ function DownloadContent() {
         <div className="max-w-lg w-full text-center">
           <h1 className="text-2xl font-bold text-neutral-900 dark:text-white mb-2">We couldn&apos;t find that purchase</h1>
           <p className="text-neutral-500 dark:text-neutral-400 mb-6">
-            Use the download link in your receipt email, or contact hello@craftmypage.com with your order details and we&apos;ll sort it out.
+            Open the page you landed on after paying, or contact hello@craftmypage.com with your order details and we&apos;ll sort it out.
           </p>
           <Link href="/templates" className="text-brand-600 hover:text-brand-700 text-sm font-medium">Back to templates</Link>
         </div>
@@ -65,7 +65,7 @@ function DownloadContent() {
         </h1>
         <p className="text-neutral-500 dark:text-neutral-400 mb-8" role="status">
           {status === 'ready'
-            ? `${template?.productName || template?.name || 'Your template'} will download as a zip. Start with README.md inside it. We've also emailed you a link so you can download it again later.`
+            ? `${template?.productName || template?.name || 'Your template'} will download as a zip. Start with README.md inside it. Bookmark this page: it is your link to download it again.`
             : 'Just a moment while we check your payment.'}
         </p>
 
@@ -84,13 +84,13 @@ function DownloadContent() {
           <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 text-left">
             <p className="text-sm font-semibold text-neutral-900 dark:text-white mb-1">Rather skip the setup entirely?</p>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
-              Deploy this template on CraftMyPage and we handle hosting, your domain, SSL, and deployment, live in minutes.
+              Build it here instead: fill in your details, and hosting and a web address are included.
             </p>
             <Link
               href={templateType ? `/generate?template=${templateType}` : '/generate'}
               className="inline-flex items-center justify-center w-full rounded-lg bg-brand-600 hover:bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
             >
-              Deploy it for me
+              Build it here
             </Link>
           </div>
         )}

@@ -3,6 +3,7 @@ import { auth0 } from '@/lib/auth0'
 import { findOrCreateUser } from '@/lib/users'
 import { stripe } from '@/lib/stripe'
 import { prisma } from '@/lib/prisma'
+import { refundablePayments } from '@/lib/subscription-rules'
 
 const REFUND_WINDOW_DAYS = 30
 
@@ -44,44 +45,28 @@ export async function POST() {
       )
     }
 
-    // Get the latest invoice to find the payment intent to refund
+    // Give back every payment made, not only the last one: someone who moved from Starter to Pro has paid twice.
     const invoices = await stripe.invoices.list({
       subscription: user.stripeSubscriptionId,
-      limit: 1,
+      limit: 20,
       status: 'paid',
+      expand: ['data.payments'],
     })
-
-    const latestInvoice = invoices.data[0]
-    if (!latestInvoice) {
+    const paymentIntentIds = refundablePayments(invoices.data)
+    if (!paymentIntentIds.length) {
       return NextResponse.json(
-        { error: 'No paid invoice found for this subscription' },
+        { error: 'No payment found to refund on this plan' },
         { status: 400 }
       )
     }
-
-    // Extract the payment intent from the invoice
-    const defaultPayment = latestInvoice.payments?.data?.find(
-      (p) => p.is_default
-    )
-    const piRef = defaultPayment?.payment?.payment_intent
-    const paymentIntentId =
-      typeof piRef === 'string' ? piRef : piRef?.id ?? null
-
-    if (!paymentIntentId) {
-      return NextResponse.json(
-        { error: 'No payment intent found on invoice — contact support' },
-        { status: 400 }
-      )
+    for (const paymentIntentId of paymentIntentIds) {
+      // The key makes a second press, or a retry after a dropped connection, safe.
+      await stripe.refunds.create({ payment_intent: paymentIntentId }, { idempotencyKey: `refund-${paymentIntentId}` })
     }
-
-    // Issue the refund
-    const refund = await stripe.refunds.create({
-      payment_intent: paymentIntentId,
-    })
 
     console.log(
-      `[Refund] Issued refund ${refund.id} for user ${user.id}, ` +
-        `payment_intent ${paymentIntentId}, subscription ${user.stripeSubscriptionId}`
+      `[Refund] Issued ${paymentIntentIds.length} refund(s) for user ${user.id}, ` +
+        `subscription ${user.stripeSubscriptionId}`
     )
 
     // Cancel the subscription immediately (don't wait for period end)
@@ -117,7 +102,7 @@ export async function POST() {
     await prisma.order.updateMany({
       where: {
         userId: user.id,
-        stripeInvoiceId: latestInvoice.id,
+        stripeInvoiceId: { in: invoices.data.map((i) => i.id).filter((id): id is string => !!id) },
         status: 'PAID',
       },
       data: { status: 'REFUNDED' },
@@ -129,9 +114,8 @@ export async function POST() {
 
     return NextResponse.json({
       success: true,
-      refundId: refund.id,
       message:
-        'Your subscription has been refunded and cancelled. Your sites have been moved to the free tier.',
+        'Your subscription has been refunded and cancelled. Your sites are now offline.',
     })
   } catch (error) {
     console.error('Refund error:', error)

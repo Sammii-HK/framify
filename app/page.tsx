@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { PricingSection } from '@/components/PricingSection'
-import { templates } from '@/lib/template-data'
+import { getTemplate, templates, templateShot } from '@/lib/template-data'
+import { PLANS } from '@/lib/plans'
 
 const kitTemplates = templates.filter((t) => t.kit && t.preview)
 
@@ -10,28 +11,26 @@ const jsonLd = [
     '@type': 'SoftwareApplication',
     name: 'CraftMyPage',
     url: 'https://craftmypage.com',
-    description: 'Create a professional website for your business in minutes. No coding required. Hosting, domain, and deployment all sorted for you.',
+    description: 'Create a professional website for your business in minutes. No coding required. Hosting and a web address are included.',
     applicationCategory: 'WebApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-      description: 'Free to start. Custom domain and branding upgrades available.',
+      price: String(PLANS.starter.monthly),
+      priceCurrency: 'GBP',
+      description: `Free to build and preview. £${PLANS.starter.monthly} a month to put your site live.`,
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: ['US', 'GB', 'AU', 'CA', 'IE', 'NZ'],
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 30,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        refundType: 'https://schema.org/FullRefund',
+                refundType: 'https://schema.org/FullRefund',
       },
     },
     featureList: [
       'No coding required',
       'Mobile-ready websites',
-      'Free hosting included',
-      'Custom domain support',
+      'Hosting included',
       'Live in minutes',
       '30-day money-back guarantee',
     ],
@@ -45,7 +44,7 @@ const jsonLd = [
         name: 'How long does it take to build a website with CraftMyPage?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Most businesses are live within 5 minutes. You choose a template, fill in your business details, and publish — no coding, no hosting setup, no domain configuration needed.',
+          text: 'A few minutes for a simple site. You choose a design, fill in your details and publish. There is no coding and nothing to install.',
         },
       },
       {
@@ -61,15 +60,7 @@ const jsonLd = [
         name: 'Is hosting included?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Every CraftMyPage site comes with free hosting included. Your site is deployed instantly to a global CDN — no separate hosting account needed.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can I use my own domain name?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes. You can connect a domain you already own, or register a new one through CraftMyPage. Custom domains are available as an add-on.',
+          text: 'Yes. Hosting is part of your plan, along with a secure web address ending in craftmypage.com.',
         },
       },
       {
@@ -77,7 +68,7 @@ const jsonLd = [
         name: 'Is there a money-back guarantee?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. We offer a 30-day money-back guarantee. If you are not happy for any reason, contact us within 30 days of your purchase for a full refund — no questions asked.',
+          text: 'Yes. Press the refund button in your dashboard within 30 days of paying and you get all of it back.',
         },
       },
       {
@@ -85,52 +76,31 @@ const jsonLd = [
         name: 'Does CraftMyPage work for businesses outside the UK?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. CraftMyPage works for businesses worldwide. Sites are hosted on a global CDN and load fast everywhere.',
+          text: 'Yes. Anyone can use it, and your site opens anywhere in the world. Prices are in pounds.',
         },
       },
     ],
   },
 ]
 
-const palettes = [
-  {
-    name: 'Dark Celestial',
-    description: 'Bold and dramatic. Perfect for nightlife venues, barbers, and modern trades.',
-    colours: ['#0f172a', '#1e293b', '#3b82f6', '#e2e8f0'],
-  },
-  {
-    name: 'Earthy Sage',
-    description: 'Warm and grounded. Great for wellness studios, organic cafes, and consultants.',
-    colours: ['#1a2e1a', '#4a7c59', '#a7c4a0', '#f5f0e8'],
-  },
-  {
-    name: 'Ethereal Light',
-    description: 'Clean and airy. Ideal for salons, photographers, and creative professionals.',
-    colours: ['#1e1b4b', '#6366f1', '#c7d2fe', '#fafafa'],
-  },
-  {
-    name: 'Crystal Rose',
-    description: 'Soft and refined. Suits beauty brands, florists, and boutique businesses.',
-    colours: ['#4a1942', '#be185d', '#f9a8d4', '#fff1f2'],
-  },
-]
+const showcase = ['trades', 'hair-beauty', 'food-drink', 'professional'].map((type) => getTemplate(type)!)
 
 const businessTypes = [
   {
     title: 'Builders and Trades',
-    description: 'Showcase your work, list your services, and let customers request quotes directly.',
+    description: 'List your services and prices, the areas you cover and your accreditations, with your number at the top.',
   },
   {
     title: 'Hair and Beauty',
-    description: 'Display your portfolio, share your price list, and make it easy to book appointments.',
+    description: 'Share your price list and your team, with a button to the booking page you already use.',
   },
   {
     title: 'Restaurants and Cafes',
-    description: 'Feature your menu, opening hours, and location so customers can find you instantly.',
+    description: 'Put your menu, opening hours and address where people can read them on a phone.',
   },
   {
     title: 'Consultants and Coaches',
-    description: 'Establish credibility with a professional site that highlights your expertise and testimonials.',
+    description: 'Say what you help with, how it works and what it costs, in your own words.',
   },
 ]
 
@@ -154,7 +124,7 @@ export default function Home() {
             {' '}Get one in 5 minutes.
           </h1>
           <p className="mt-6 text-lg md:text-xl text-neutral-500 max-w-2xl mx-auto">
-            No coding. No designers. Just fill in your details and go live.
+            Fill in your details, watch the site appear, and go live when you like it. Free to build.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
@@ -180,7 +150,7 @@ export default function Home() {
             Three steps. That is it.
           </h2>
           <p className="mt-4 text-neutral-500 text-center text-lg max-w-xl mx-auto">
-            No learning curve. No templates to wrestle with. Just answer a few questions and your site is ready.
+            Answer a few questions and see your site change as you type.
           </p>
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
             {[
@@ -197,7 +167,7 @@ export default function Home() {
               {
                 step: '3',
                 title: 'Go live instantly',
-                description: 'Your site is generated and published. Share the link, add it to Google, done.',
+                description: 'Choose a plan and publish. Share the link and add it to your Google profile.',
               },
             ].map((item) => (
               <div key={item.step} className="text-center">
@@ -216,29 +186,25 @@ export default function Home() {
       <section className="bg-white">
         <div className="mx-auto max-w-5xl px-6 py-20 md:py-24">
           <h2 className="text-3xl md:text-4xl font-bold text-neutral-900 text-center tracking-tight">
-            Styles that suit your business
+            See a finished one
           </h2>
           <p className="mt-4 text-neutral-500 text-center text-lg max-w-xl mx-auto">
-            Every palette has been designed to look sharp on any device. Pick the one that feels right.
+            These are working example sites. Yours is made the same way.
           </p>
           <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {palettes.map((palette) => (
-              <div
-                key={palette.name}
-                className="rounded-xl border border-neutral-200 p-6 hover:border-neutral-300 hover:shadow-sm transition-all"
+            {showcase.map((t) => (
+              <Link
+                key={t.type}
+                href={`/templates/${t.type}`}
+                className="group rounded-xl border border-neutral-200 overflow-hidden hover:border-neutral-300 hover:shadow-md transition-all"
               >
-                <div className="flex items-center gap-2 mb-4">
-                  {palette.colours.map((colour, i) => (
-                    <div
-                      key={i}
-                      className="h-8 w-8 rounded-full border border-neutral-200"
-                      style={{ backgroundColor: colour }}
-                    />
-                  ))}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={templateShot(t.type)} alt={`${t.name} example website`} width={1200} height={750} loading="lazy" className="w-full aspect-[16/10] object-cover object-top" />
+                <div className="p-5">
+                  <h3 className="text-lg font-semibold text-neutral-900 group-hover:text-brand-600 transition-colors">{t.name}</h3>
+                  <p className="mt-1 text-neutral-500 text-sm leading-relaxed">{t.description}</p>
                 </div>
-                <h3 className="text-lg font-semibold text-neutral-900">{palette.name}</h3>
-                <p className="mt-1 text-neutral-500 text-sm leading-relaxed">{palette.description}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -302,42 +268,6 @@ export default function Home() {
       {/* Pricing */}
       <PricingSection />
 
-      {/* Add-ons / customisation section */}
-      <section className="bg-neutral-50">
-        <div className="mx-auto max-w-5xl px-6 py-20 md:py-24">
-          <h2 className="text-3xl md:text-4xl font-bold text-neutral-900 text-center tracking-tight">
-            Make it fully yours
-          </h2>
-          <p className="mt-4 text-neutral-500 text-center text-lg max-w-xl mx-auto">
-            Your site works beautifully out of the box. When you are ready for more, these add-ons are one click away.
-          </p>
-          <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-            <div className="rounded-xl bg-white border border-neutral-200 p-6">
-              <div className="h-10 w-10 rounded-lg bg-brand-50 flex items-center justify-center mb-4">
-                <svg className="w-5 h-5 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-neutral-900">Custom domain</h3>
-              <p className="mt-2 text-neutral-500 text-sm leading-relaxed">
-                Connect your own domain like yourbusiness.com. Bring one you already own or register a new one.
-              </p>
-            </div>
-            <div className="rounded-xl bg-white border border-neutral-200 p-6">
-              <div className="h-10 w-10 rounded-lg bg-brand-50 flex items-center justify-center mb-4">
-                <svg className="w-5 h-5 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-neutral-900">White-label branding</h3>
-              <p className="mt-2 text-neutral-500 text-sm leading-relaxed">
-                Remove the CraftMyPage footer and present your site as entirely your own.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* SEO section */}
       <section className="bg-white">
         <div className="mx-auto max-w-5xl px-6 py-20 md:py-24">
@@ -345,7 +275,7 @@ export default function Home() {
             Built for Google
           </h2>
           <p className="mt-4 text-neutral-500 text-center text-lg max-w-xl mx-auto">
-            Every CraftMyPage site is engineered to rank. No plugins, no extras, no SEO consultants needed.
+            No one can promise you a ranking. These are the basics Google asks for, done for you.
           </p>
           <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
@@ -359,7 +289,7 @@ export default function Home() {
               },
               {
                 title: 'Fast loading',
-                description: 'Static HTML means your site loads in under a second. Speed is a ranking factor.',
+                description: 'Plain, light pages with nothing loaded from anywhere else.',
               },
               {
                 title: 'Mobile-first design',
@@ -367,7 +297,7 @@ export default function Home() {
               },
               {
                 title: 'Structured data',
-                description: 'LocalBusiness schema markup so Google shows your hours, address, and reviews.',
+                description: 'Your business name, place and phone number, written in the format search engines read.',
               },
               {
                 title: 'No bloat',

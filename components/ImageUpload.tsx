@@ -1,6 +1,25 @@
 'use client'
 
 import { useState, useRef, useCallback } from 'react'
+import { fitWithin, IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/lib/images'
+
+/** Makes a phone photo small enough to send and quick to load. Animated GIFs are left alone. */
+async function shrink(file: File): Promise<File> {
+  if (file.type === 'image/gif') return file
+  const picture = await createImageBitmap(file)
+  const { width, height } = fitWithin(picture.width, picture.height)
+  if (width === picture.width && file.size < 600_000) return file
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.drawImage(picture, 0, 0, width, height)
+  // PNGs may be logos with see-through parts, so they stay PNG unless that is too big.
+  for (const [type, ending] of file.type === 'image/png' ? [['image/png', 'png'], ['image/jpeg', 'jpg']] : [['image/jpeg', 'jpg']]) {
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.82))
+    if (blob && blob.size <= MAX_UPLOAD_BYTES) return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.' + ending, { type })
+  }
+  return file
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,21 +64,15 @@ export default function ImageUpload({
   // -----------------------------------------------------------------------
 
   const uploadFile = useCallback(
-    async (file: File) => {
+    async (original: File) => {
       if (images.length >= maxImages) {
         setError(`Maximum ${maxImages} images reached`)
         return
       }
 
       // Client-side validation
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-      if (!allowedTypes.includes(file.type)) {
-        setError('Invalid file type. Allowed: jpg, png, webp, gif')
-        return
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        setError('File too large. Maximum size is 5 MB')
+      if (!IMAGE_TYPES.includes(original.type)) {
+        setError('That file is not a photo we can use. Try a JPG or PNG.')
         return
       }
 
@@ -68,6 +81,8 @@ export default function ImageUpload({
       setUploadProgress(0)
 
       try {
+        const file = await shrink(original)
+        if (file.size > MAX_UPLOAD_BYTES) throw new Error('That photo is too big. Try a smaller one.')
         const formData = new FormData()
         formData.append('file', file)
         formData.append('siteId', siteId)
@@ -207,7 +222,7 @@ export default function ImageUpload({
           text-center transition-colors cursor-pointer
           ${isDragging
             ? 'border-brand-500 bg-brand-500/10'
-            : 'border-gray-600 hover:border-gray-400 bg-gray-800/50'
+            : 'border-neutral-300 hover:border-neutral-400 bg-white'
           }
           ${isUploading ? 'opacity-50 cursor-not-allowed' : ''}
         `}
@@ -222,22 +237,22 @@ export default function ImageUpload({
 
         {isUploading ? (
           <div className="space-y-2">
-            <p className="text-sm text-gray-400">Uploading...</p>
-            <div className="mx-auto w-48 h-2 bg-gray-700 rounded-full overflow-hidden">
+            <p className="text-sm text-neutral-500">Uploading...</p>
+            <div className="mx-auto w-48 h-2 bg-neutral-200 rounded-full overflow-hidden">
               <div
                 className="h-full bg-brand-500 rounded-full transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
-            <p className="text-xs text-gray-500">{uploadProgress}%</p>
+            <p className="text-xs text-neutral-500">{uploadProgress}%</p>
           </div>
         ) : (
           <div>
-            <p className="text-sm text-gray-300">
+            <p className="text-sm text-neutral-700">
               Drag images here or click to browse
             </p>
-            <p className="text-xs text-gray-500 mt-1">
-              JPG, PNG, WebP or GIF. Max 5 MB.
+            <p className="text-xs text-neutral-500 mt-1">
+              JPG, PNG, WebP or GIF. Big photos are shrunk for you.
             </p>
           </div>
         )}
@@ -245,11 +260,11 @@ export default function ImageUpload({
 
       {/* Error */}
       {error && (
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-sm text-red-700">{error}</p>
       )}
 
       {/* Image count */}
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-neutral-500">
         {images.length} of {maxImages} images
       </p>
 
@@ -258,7 +273,7 @@ export default function ImageUpload({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {images.map((image) => (
             <div key={image.filename} className="space-y-1">
-              <div className="group relative aspect-square rounded-lg overflow-hidden bg-gray-800">
+              <div className="group relative aspect-square rounded-lg overflow-hidden bg-neutral-100">
                 {/* Decorative preview thumbnail in the editor — the real alt text below is
                     what actually ships on the published site, this image is purely visual */}
                 <img
@@ -288,7 +303,7 @@ export default function ImageUpload({
                 onBlur={(e) => handleAltChange(image, e.target.value)}
                 placeholder="Describe this photo"
                 aria-label="Photo description for screen readers"
-                className="w-full text-xs px-2 py-1 rounded border border-gray-700 bg-gray-800 text-gray-200 placeholder-gray-500"
+                className="w-full text-xs px-2 py-1 rounded border border-neutral-200 bg-neutral-100 text-neutral-800 placeholder-gray-500"
               />
             </div>
           ))}

@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 
 // ---------------------------------------------------------------------------
 // R2 client (S3-compatible)
@@ -41,6 +41,22 @@ export async function uploadImage(
   )
 
   return `${PUBLIC_URL}/${filename}`
+}
+
+// ---------------------------------------------------------------------------
+// Read
+// ---------------------------------------------------------------------------
+
+/** An uploaded photo, or null if there is none by that name. */
+export async function readImage(key: string): Promise<{ body: ArrayBuffer; type: string } | null> {
+  try {
+    const found = await R2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }))
+    const bytes = await found.Body?.transformToByteArray()
+    return bytes ? { body: new Uint8Array(bytes).buffer, type: found.ContentType || '' } : null
+  } catch (error) {
+    if ((error as { name?: string }).name === 'NoSuchKey') return null
+    throw error
+  }
 }
 
 // ---------------------------------------------------------------------------

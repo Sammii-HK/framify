@@ -49,7 +49,7 @@ export default function OgImage() {
 
         {/* Subtext */}
         <div style={{ fontSize: 24, color: '#c4b5fd', textAlign: 'center', maxWidth: 700, lineHeight: 1.5, marginBottom: 48 }}>
-          Pick a template, answer a few questions, and go live in minutes. Hosting, domain, and SSL included.
+          Pick a template, answer a few questions, and go live in minutes. Hosting and a web address included.
         </div>
 
         {/* Stat pills */}
