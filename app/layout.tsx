@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 		template: "%s | CraftMyPage",
 	},
 	description:
-		"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting, domain, and deployment all sorted for you.",
+		"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting and a web address are included.",
 	keywords: [
 		"website builder for local businesses",
 		"small business website builder",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 	openGraph: {
 		title: "CraftMyPage — Professional Websites for Local Businesses",
 		description:
-			"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting, domain, and deployment all sorted for you.",
+			"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting and a web address are included.",
 		type: "website",
 		siteName: "CraftMyPage",
 		url: "https://craftmypage.com",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 		card: "summary_large_image",
 		title: "CraftMyPage — Professional Websites for Local Businesses",
 		description:
-			"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting, domain, and deployment all sorted for you.",
+			"Create a beautiful, mobile-ready website for your local business in minutes. No coding required. Hosting and a web address are included.",
 		images: ["/opengraph-image"],
 	},
 	alternates: {

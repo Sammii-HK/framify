@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { downloadPrice, templates, getTemplate, getTemplateDetail } from '@/lib/template-data'
+import { downloadPrice, templates, getTemplate, getTemplateDetail, templateShot } from '@/lib/template-data'
 import TemplateDetailClient from './TemplateDetailClient'
 
 const BASE = 'https://craftmypage.com'
@@ -18,9 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   const title = detail.seoTitle || `${template.name} Website Template for ${template.bestFor.split(',')[0]}`
   const description =
     detail.seoDescription ||
-    `${template.description} Best for ${template.bestFor.toLowerCase()}. Deploy it on CraftMyPage in minutes${downloadPrice(template) ? ` or download the HTML for £${template.price}` : ''}.`
+    `${template.description} Best for ${template.bestFor.toLowerCase()}. Fill in your details and publish it on CraftMyPage${downloadPrice(template) ? ` or download the HTML for £${template.price}` : ''}.`
   const url = `${BASE}/templates/${type}`
-  const image = template.preview?.og || `/api/template/${type}/preview`
+  const image = template.preview?.og || templateShot(type)
 
   return {
     title,
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
       description,
       url,
       type: 'website',
-      images: [{ url: image, width: 1200, height: 630, alt: `${template.name} website template` }],
+      images: [{ url: image, width: 1200, height: template.preview ? 630 : 750, alt: `${template.name} website template` }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [image] },
   }
@@ -56,7 +56,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ type:
       name: `${template.productName || template.name} website template`,
       description: detail.longDescription,
       url,
-      image: template.preview ? `${BASE}${template.preview.og}` : `${BASE}/api/template/${type}/preview`,
+      image: template.preview ? `${BASE}${template.preview.og}` : `${BASE}${templateShot(type)}`,
       brand: { '@type': 'Brand', name: 'CraftMyPage' },
       category: 'Website templates',
       ...(downloadPrice(template)

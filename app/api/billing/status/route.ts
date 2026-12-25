@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { auth0 } from '@/lib/auth0'
 import { prisma } from '@/lib/prisma'
 import { findOrCreateUser } from '@/lib/users'
+import { isOwner, publishState } from '@/lib/subscription-rules'
 
 export async function GET() {
   try {
@@ -37,6 +38,7 @@ export async function GET() {
 
     return NextResponse.json({
       plan: user.plan,
+      canPublish: publishState(user, isOwner(session.user)) === 'ok',
       subscriptionStatus: user.subscriptionStatus,
       subscriptionCurrentPeriodEnd: user.subscriptionCurrentPeriodEnd,
       stripeSubscriptionId: user.stripeSubscriptionId,

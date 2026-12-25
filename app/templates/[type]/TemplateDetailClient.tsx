@@ -1,29 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { palettes, templates, getTemplateDetail, type Palette, type Template } from '@/lib/template-data'
-import type { StockImage } from '@/lib/stock-images'
-import UnsplashImage from '@/components/UnsplashImage'
+import { palettes, templates, getTemplateDetail, type Template } from '@/lib/template-data'
+import { templateFacts } from '@/lib/template-facts'
+import { demoSite } from '@/lib/demo-sites'
+import { PLANS } from '@/lib/plans'
 import { guidesForTemplate } from '@/lib/guides'
-
-/**
- * Helper: append Unsplash sizing params to a URL.
- * Strips any existing `w` / `q` params to avoid duplicates.
- */
-function sizedUrl(url: string, width: number, quality = 80): string {
-  try {
-    const u = new URL(url)
-    u.searchParams.delete('w')
-    u.searchParams.delete('q')
-    u.searchParams.set('w', String(width))
-    u.searchParams.set('q', String(quality))
-    u.searchParams.set('fit', 'crop')
-    return u.toString()
-  } catch {
-    return url
-  }
-}
 
 function SunIcon() {
   return (
@@ -45,311 +28,22 @@ function MoonIcon() {
   )
 }
 
-function FullMockup({ palette, templateType, isDark, images, imagesLoading, pages, activePage, onPageChange }: { palette: Palette; templateType: string; isDark: boolean; images?: StockImage[]; imagesLoading?: boolean; pages?: { name: string; sections: string[] }[]; activePage?: number; onPageChange?: (index: number) => void }) {
-  const bg = isDark ? palette.darkBg : palette.lightBg
-  const text = isDark ? palette.darkText : palette.lightText
-  const accent = palette.accent
-
-  const template = getTemplateDetail(templateType)
-  const sections = pages && activePage !== undefined ? pages[activePage].sections : template.layoutSections
-
+/** The working example site for a builder template, drawn by the same code as a customer's. */
+function DemoFrame({ src, name, viewport }: { src: string; name: string; viewport: 'desktop' | 'mobile' }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    if (!box.current) return
+    const watch = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [])
+  const wanted = viewport === 'mobile' ? Math.min(390, width || 390) : 1200
+  const scale = width ? Math.min(1, width / wanted) : 1
+  const height = viewport === 'mobile' ? 720 : Math.max(420, Math.round(760 * scale))
   return (
-    <div
-      className="w-full rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-sm"
-      style={{ backgroundColor: bg }}
-    >
-      {/* Nav */}
-      {(sections.includes('nav') || sections.includes('nav-minimal')) && (
-        <div
-          className="flex items-center justify-between px-5 py-3"
-          style={{ borderBottom: `1px solid ${accent}25` }}
-        >
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-2 rounded-full" style={{ backgroundColor: accent }} />
-          </div>
-          <div className="flex gap-2">
-            {(sections.includes('nav-minimal') ? [1, 2] : [1, 2, 3, 4]).map((i) => (
-              <div key={i} className="w-8 h-1.5 rounded-full" style={{ backgroundColor: text, opacity: 0.3 }} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Page tabs (multi-page templates) */}
-      {pages && pages.length > 1 && (
-        <div className="flex items-center gap-1 px-5 py-2 overflow-x-auto" style={{ borderBottom: `1px solid ${text}10` }}>
-          {pages.map((page, i) => (
-            <button key={page.name} onClick={() => onPageChange?.(i)}
-              className="px-3 py-1.5 text-[10px] font-medium rounded-md whitespace-nowrap transition-all"
-              style={{
-                backgroundColor: i === activePage ? `${accent}15` : 'transparent',
-                color: i === activePage ? accent : `${text}40`,
-              }}>
-              {page.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Emergency banner (trades) */}
-      {sections.includes('emergency-banner') && (
-        <div className="px-5 py-2 flex items-center justify-between" style={{ backgroundColor: accent }}>
-          <div className="w-24 h-1.5 rounded-full" style={{ backgroundColor: bg, opacity: 0.8 }} />
-          <div className="w-16 h-1.5 rounded-full" style={{ backgroundColor: bg, opacity: 0.6 }} />
-        </div>
-      )}
-
-      {/* Specials banner (food) */}
-      {sections.includes('specials-banner') && (
-        <div className="px-5 py-2 text-center" style={{ backgroundColor: `${accent}20` }}>
-          <div className="w-32 h-1.5 rounded-full mx-auto" style={{ backgroundColor: accent, opacity: 0.7 }} />
-        </div>
-      )}
-
-      {/* Hero */}
-      <div className={`relative mx-5 mt-4 rounded-lg ${sections.includes('hero-fullwidth') ? 'py-12' : 'py-8'} px-5 overflow-hidden`}>
-        {/* Real hero image background */}
-        {images && images[0] ? (
-          <div className="absolute inset-0 rounded-lg overflow-hidden">
-            <UnsplashImage
-              src={sizedUrl(images[0].url, 1200)}
-              alt={images[0].alt}
-              photographerName={images[0].photographerName}
-              photographerUrl={images[0].photographerUrl}
-              className="w-full h-full"
-            />
-            {/* Dark overlay so wireframe text stays readable */}
-            <div className="absolute inset-0 bg-black/50" />
-          </div>
-        ) : imagesLoading ? (
-          <div className="absolute inset-0 rounded-lg animate-pulse" style={{ backgroundColor: `${accent}15` }} />
-        ) : (
-          <div className="absolute inset-0 rounded-lg" style={{ backgroundColor: `${text}08` }} />
-        )}
-
-        {/* Wireframe text bars (always shown on top) */}
-        <div className="relative z-10">
-          <div className="w-2/3 h-3 rounded-full mb-2" style={{ backgroundColor: images?.[0] ? '#ffffff' : text, opacity: 0.9 }} />
-          <div className="w-1/2 h-3 rounded-full mb-2" style={{ backgroundColor: images?.[0] ? '#ffffff' : text, opacity: 0.5 }} />
-          <div className="w-5/12 h-2 rounded-full mb-4" style={{ backgroundColor: images?.[0] ? '#ffffff' : text, opacity: 0.3 }} />
-          <div className="w-20 h-6 rounded-md" style={{ backgroundColor: accent }} />
-        </div>
-      </div>
-
-      {/* Content area */}
-      <div className="px-5 py-5 space-y-5">
-        {(sections.includes('services-grid') || sections.includes('gallery-grid')) && (
-          <div className="grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-md p-3" style={{ backgroundColor: `${text}08` }}>
-                <div className="w-6 h-6 rounded-md mb-2 mx-auto" style={{ backgroundColor: accent, opacity: 0.4 }} />
-                <div className="w-full h-1.5 rounded-full mb-1" style={{ backgroundColor: text, opacity: 0.3 }} />
-                <div className="w-3/4 h-1.5 rounded-full mx-auto" style={{ backgroundColor: text, opacity: 0.15 }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sections.includes('image-grid') && (
-          <div className="grid grid-cols-3 gap-3">
-            {[0.2, 0.3, 0.15, 0.25].map((opacity, i) => {
-              const img = images?.[i + 1] // offset by 1 because images[0] is the hero
-              if (img) {
-                return (
-                  <UnsplashImage
-                    key={i}
-                    src={sizedUrl(img.url, 600)}
-                    alt={img.alt}
-                    photographerName={img.photographerName}
-                    photographerUrl={img.photographerUrl}
-                    className="aspect-[4/3] rounded-lg"
-                    sizes="(max-width: 768px) 33vw, 280px"
-                  />
-                )
-              }
-              return (
-                <div
-                  key={i}
-                  className={`aspect-[4/3] rounded-lg ${imagesLoading ? 'animate-pulse' : ''}`}
-                  style={{ backgroundColor: `${text}10` }}
-                />
-              )
-            })}
-          </div>
-        )}
-
-        {sections.includes('portfolio-grid') && (
-          <div className="grid grid-cols-3 gap-3">
-            {[0.2, 0.35, 0.15, 0.3, 0.25, 0.18].map((opacity, i) => {
-              const img = images?.[i + 1]
-              if (img) {
-                return (
-                  <UnsplashImage
-                    key={i}
-                    src={sizedUrl(img.url, 600)}
-                    alt={img.alt}
-                    photographerName={img.photographerName}
-                    photographerUrl={img.photographerUrl}
-                    className="aspect-square rounded-lg"
-                    sizes="(max-width: 768px) 33vw, 280px"
-                  />
-                )
-              }
-              return (
-                <div
-                  key={i}
-                  className={`aspect-square rounded-lg ${imagesLoading ? 'animate-pulse' : ''}`}
-                  style={{ backgroundColor: `${text}10` }}
-                />
-              )
-            })}
-          </div>
-        )}
-
-        {sections.includes('price-list') && (
-          <div className="rounded-md p-3 space-y-2" style={{ backgroundColor: `${text}06` }}>
-            <div className="w-20 h-1.5 rounded-full mb-2" style={{ backgroundColor: accent, opacity: 0.6 }} />
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div className="w-24 h-1.5 rounded-full" style={{ backgroundColor: text, opacity: 0.3 }} />
-                <div className="w-8 h-1.5 rounded-full" style={{ backgroundColor: accent, opacity: 0.5 }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sections.includes('menu-list') && (
-          <div className="space-y-3">
-            {['Starters', 'Mains'].map((label) => (
-              <div key={label} className="rounded-md p-3" style={{ backgroundColor: `${text}06` }}>
-                <div className="w-16 h-1.5 rounded-full mb-2" style={{ backgroundColor: accent, opacity: 0.7 }} />
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="flex items-center justify-between mb-1.5 last:mb-0">
-                    <div>
-                      <div className="w-24 h-1.5 rounded-full mb-0.5" style={{ backgroundColor: text, opacity: 0.4 }} />
-                      <div className="w-32 h-1 rounded-full" style={{ backgroundColor: text, opacity: 0.15 }} />
-                    </div>
-                    <div className="w-8 h-1.5 rounded-full" style={{ backgroundColor: accent, opacity: 0.5 }} />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sections.includes('hours-location') && (
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-md p-3" style={{ backgroundColor: `${text}06` }}>
-              <div className="w-16 h-1.5 rounded-full mb-2" style={{ backgroundColor: accent, opacity: 0.6 }} />
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex justify-between mb-1">
-                  <div className="w-10 h-1 rounded-full" style={{ backgroundColor: text, opacity: 0.3 }} />
-                  <div className="w-14 h-1 rounded-full" style={{ backgroundColor: text, opacity: 0.2 }} />
-                </div>
-              ))}
-            </div>
-            {images?.[2] ? (
-              <UnsplashImage
-                src={sizedUrl(images[2].url, 600)}
-                alt={images[2].alt}
-                photographerName={images[2].photographerName}
-                photographerUrl={images[2].photographerUrl}
-                className="rounded-lg min-h-[80px]"
-                sizes="(max-width: 768px) 50vw, 300px"
-              />
-            ) : (
-              <div className={`rounded-md ${imagesLoading ? 'animate-pulse' : ''}`} style={{ backgroundColor: `${text}10` }} />
-            )}
-          </div>
-        )}
-
-        {sections.includes('accreditations') && (
-          <div className="flex items-center justify-center gap-3 py-2">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="w-8 h-8 rounded-full" style={{ backgroundColor: accent, opacity: 0.2 }} />
-            ))}
-          </div>
-        )}
-
-        {sections.includes('client-logos') && (
-          <div className="flex items-center justify-center gap-4 py-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="w-10 h-4 rounded" style={{ backgroundColor: text, opacity: 0.1 }} />
-            ))}
-          </div>
-        )}
-
-        {sections.includes('credentials') && (
-          <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="rounded-md p-2 text-center" style={{ backgroundColor: `${text}08` }}>
-                <div className="w-8 h-8 rounded-full mx-auto mb-1" style={{ backgroundColor: accent, opacity: 0.3 }} />
-                <div className="w-10 h-1 rounded-full mx-auto" style={{ backgroundColor: text, opacity: 0.2 }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sections.includes('testimonials') && (
-          <div className="grid grid-cols-2 gap-2">
-            {[1, 2].map((i) => (
-              <div key={i} className="rounded-md p-3" style={{ backgroundColor: `${text}06` }}>
-                <div className="w-full h-1 rounded-full mb-1" style={{ backgroundColor: text, opacity: 0.2 }} />
-                <div className="w-3/4 h-1 rounded-full mb-2" style={{ backgroundColor: text, opacity: 0.15 }} />
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full" style={{ backgroundColor: accent, opacity: 0.3 }} />
-                  <div className="w-10 h-1 rounded-full" style={{ backgroundColor: text, opacity: 0.25 }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sections.includes('team') && (
-          <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="text-center">
-                <div className="w-10 h-10 rounded-full mx-auto mb-1" style={{ backgroundColor: accent, opacity: 0.25 }} />
-                <div className="w-8 h-1 rounded-full mx-auto" style={{ backgroundColor: text, opacity: 0.3 }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {(sections.includes('contact') || sections.includes('quote-form') || sections.includes('lead-form') || sections.includes('contact-minimal')) && (
-          <div className="rounded-md p-3" style={{ backgroundColor: `${text}06` }}>
-            <div className="w-20 h-1.5 rounded-full mb-3" style={{ backgroundColor: accent, opacity: 0.5 }} />
-            <div className="space-y-2">
-              {(sections.includes('quote-form') ? [1, 2, 3, 4] : [1, 2, 3]).map((i) => (
-                <div key={i} className="w-full h-5 rounded" style={{ backgroundColor: `${text}08` }} />
-              ))}
-            </div>
-            <div className="w-16 h-5 rounded mt-2" style={{ backgroundColor: accent }} />
-          </div>
-        )}
-
-        {sections.includes('booking-cta') && (
-          <div className="text-center py-2">
-            <div className="w-28 h-7 rounded-md mx-auto" style={{ backgroundColor: accent }} />
-          </div>
-        )}
-
-        {sections.includes('reservation') && (
-          <div className="text-center py-2">
-            <div className="w-24 h-7 rounded-md mx-auto" style={{ backgroundColor: accent }} />
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="mx-5 mb-5 mt-2 px-4 py-3 rounded-lg flex items-center justify-between" style={{ backgroundColor: `${text}06` }}>
-        <div className="w-16 h-1.5 rounded-full" style={{ backgroundColor: text, opacity: 0.2 }} />
-        <div className="flex gap-2">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="w-4 h-4 rounded-full" style={{ backgroundColor: text, opacity: 0.1 }} />
-          ))}
-        </div>
-      </div>
+    <div ref={box} className="relative w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700" style={{ height }}>
+      <iframe key={src} src={src} title={`${name} example website`} className="absolute left-0 top-0 border-0" style={{ width: wanted, height: height / scale, transform: `scale(${scale})`, transformOrigin: 'top left' }} />
     </div>
   )
 }
@@ -385,36 +79,11 @@ export default function TemplateDetailClient({ type }: { type: string }) {
   const detail = getTemplateDetail(type)
   const isKit = Boolean(galleryTemplate?.kit && galleryTemplate.preview)
   const [buying, setBuying] = useState(false)
-  const [activePaletteIndex, setActivePaletteIndex] = useState(0)
+  const [activePaletteIndex, setActivePaletteIndex] = useState(() => Math.max(0, palettes.findIndex((p) => p.id === demoSite(type)?.palette)))
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop')
-  const [isDark, setIsDark] = useState(true)
-  const [previewImages, setPreviewImages] = useState<StockImage[]>([])
-  const [imagesLoading, setImagesLoading] = useState(true)
-  const [activePage, setActivePage] = useState(0)
-
-  useEffect(() => {
-    if (!type || isKit) {
-      setImagesLoading(false)
-      return
-    }
-    setActivePage(0)
-    setImagesLoading(true)
-    fetch(`/api/template-images/${type}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((data: StockImage[]) => {
-        setPreviewImages(data)
-      })
-      .catch((err) => {
-        console.error('Failed to fetch template preview images:', err)
-        // Leave previewImages empty — the mockup will stay abstract
-      })
-      .finally(() => {
-        setImagesLoading(false)
-      })
-  }, [type, isKit])
+  // On a phone, start with the phone view: the computer view is too small to read there.
+  useEffect(() => { if (!isKit && window.innerWidth < 640) setViewport('mobile') }, [isKit])
+  const [isDark, setIsDark] = useState(isKit)
 
   async function buy() {
     if (!galleryTemplate) return
@@ -452,6 +121,11 @@ export default function TemplateDetailClient({ type }: { type: string }) {
   }
 
   const activePalette = palettes[activePaletteIndex]
+  const isMulti = galleryTemplate.pages === 'multi'
+  const plan = isMulti ? PLANS.pro : PLANS.starter
+  const style = `palette=${activePalette.id}&theme=${isDark ? 'dark' : 'light'}`
+  const useHref = `/generate?template=${type}&${style}`
+  const features = isKit ? detail.features : templateFacts(type, isMulti)
 
   return (
     <main className="bg-neutral-50 dark:bg-neutral-950 min-h-screen">
@@ -527,7 +201,7 @@ export default function TemplateDetailClient({ type }: { type: string }) {
               ) : (
                 <>
                   <Link
-                    href={`/generate?template=${type}&palette=${activePalette.id}`}
+                    href={useHref}
                     className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
                   >
                     Use this template
@@ -539,7 +213,11 @@ export default function TemplateDetailClient({ type }: { type: string }) {
               <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
                 One-off payment. Instant download. Free bug fixes for life.
               </p>
-            ) : null}
+            ) : (
+              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+                Free to build. £{plan.monthly} a month or £{plan.yearly} a year to put it live, with a 30-day refund.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -547,12 +225,12 @@ export default function TemplateDetailClient({ type }: { type: string }) {
       {/* Full-page preview */}
       <section className="mx-auto max-w-6xl px-6 py-14 md:py-20">
         <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white tracking-tight text-center mb-3">
-          Live preview
+          {isKit ? 'Live preview' : 'Try the example'}
         </h2>
         <p className="text-neutral-500 dark:text-neutral-400 text-center max-w-xl mx-auto mb-8">
           {isKit
             ? 'Switch between light, dark and mobile to see the real template.'
-            : 'Switch palettes and viewports to see how this template looks with different styles.'}
+            : 'This is a real, working site with made-up details. Change the colours and scroll around.'}
         </p>
 
         {/* Controls bar */}
@@ -562,9 +240,9 @@ export default function TemplateDetailClient({ type }: { type: string }) {
               Real screenshots. 3 colour palettes included, switch with one attribute.
             </p>
           ) : (
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Palette:</span>
-            <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Colours:</span>
+            <div className="flex flex-wrap items-center gap-2">
               {palettes.map((palette, index) => (
                 <button
                   key={palette.id}
@@ -576,6 +254,8 @@ export default function TemplateDetailClient({ type }: { type: string }) {
                   }`}
                   style={{ backgroundColor: palette.accent }}
                   title={palette.name}
+                  aria-label={palette.name}
+                  aria-pressed={index === activePaletteIndex}
                 />
               ))}
             </div>
@@ -583,7 +263,7 @@ export default function TemplateDetailClient({ type }: { type: string }) {
           </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Light / Dark toggle */}
             <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg p-1">
               <button
@@ -650,26 +330,9 @@ export default function TemplateDetailClient({ type }: { type: string }) {
             {isKit ? (
               <KitPreview template={galleryTemplate} isDark={isDark} viewport={viewport} />
             ) : (
-              <FullMockup palette={activePalette} templateType={type} isDark={isDark} images={previewImages.length > 0 ? previewImages : undefined} imagesLoading={imagesLoading} pages={detail.pages} activePage={activePage} onPageChange={setActivePage} />
+              <DemoFrame src={`/demo-site/${type}?${style}`} name={galleryTemplate.name} viewport={viewport} />
             )}
           </div>
-        </div>
-
-        {/* Colour chips */}
-        <div className={`mt-6 flex items-center justify-center gap-6 ${isKit ? 'hidden' : ''}`}>
-          {[
-            { label: 'Background', colour: isDark ? activePalette.darkBg : activePalette.lightBg },
-            { label: 'Accent', colour: activePalette.accent },
-            { label: 'Text', colour: isDark ? activePalette.darkText : activePalette.lightText },
-          ].map((chip) => (
-            <div key={chip.label} className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded border border-neutral-200 dark:border-neutral-700" style={{ backgroundColor: chip.colour }} />
-              <div>
-                <span className="text-xs text-neutral-400 dark:text-neutral-500 block leading-none">{chip.label}</span>
-                <span className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">{chip.colour}</span>
-              </div>
-            </div>
-          ))}
         </div>
 
         <div className="mt-8 text-center">
@@ -686,7 +349,7 @@ export default function TemplateDetailClient({ type }: { type: string }) {
             )
           ) : (
             <Link
-              href={`/generate?template=${type}&palette=${activePalette.id}`}
+              href={useHref}
               className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
             >
               Use this template
@@ -731,14 +394,11 @@ export default function TemplateDetailClient({ type }: { type: string }) {
       {/* Features */}
       <section className="bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
         <div className="mx-auto max-w-6xl px-6 py-14 md:py-20">
-          <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white tracking-tight text-center mb-3">
-            What makes this template special
+          <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white tracking-tight text-center mb-12">
+            {isKit ? 'What makes this template special' : 'What you get'}
           </h2>
-          <p className="text-neutral-500 dark:text-neutral-400 text-center max-w-xl mx-auto mb-12">
-            Every feature has been chosen to help businesses like yours succeed online.
-          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {detail.features.map((feature) => (
+            {features.map((feature) => (
               <div key={feature.title} className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
                 <h3 className="text-base font-semibold text-neutral-900 dark:text-white">{feature.title}</h3>
                 <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">{feature.description}</p>
@@ -757,7 +417,7 @@ export default function TemplateDetailClient({ type }: { type: string }) {
           <p className="mt-3 text-neutral-400 max-w-lg mx-auto">
             {isKit
               ? `Download ${galleryTemplate.productName || galleryTemplate.name}, follow the README, and you can be live on a free host this afternoon.`
-              : `Fill in your details and have a live site using the ${galleryTemplate.name} template in under five minutes.`}
+              : 'Fill in your details and watch your site appear. Pay only when you want it live.'}
           </p>
           {isKit ? (
             <button
@@ -770,7 +430,7 @@ export default function TemplateDetailClient({ type }: { type: string }) {
             </button>
           ) : (
             <Link
-              href={`/generate?template=${type}&palette=${activePalette.id}`}
+              href={useHref}
               className="mt-8 inline-flex items-center justify-center rounded-lg bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
             >
               Use this template

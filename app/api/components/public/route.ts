@@ -1,3 +1,4 @@
+import { appUrl as siteUrl } from '@/lib/plans'
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { corsHeaders, handleCORS } from "@/lib/cors";
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest) {
 			prisma.component.count({ where }),
 		]);
 
-		const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+		const baseUrl = siteUrl();
 
 		const origin = req.headers.get("origin");
 		return NextResponse.json(

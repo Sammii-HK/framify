@@ -1,4 +1,5 @@
 import Stripe from 'stripe'
+import { appUrl as siteUrl } from '@/lib/plans'
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('STRIPE_SECRET_KEY is not set')
@@ -66,7 +67,6 @@ export async function createCheckoutSession({
       },
     ],
     metadata: { productId, productType, ...extraMetadata },
-    allow_promotion_codes: true,
     success_url: successUrl,
     cancel_url: cancelUrl,
   })
@@ -108,6 +108,7 @@ export async function createSubscriptionCheckoutSession({
   interval,
   siteId,
   subdomain,
+  userId,
   customerEmail,
   customerId,
 }: {
@@ -115,10 +116,12 @@ export async function createSubscriptionCheckoutSession({
   interval: SubscriptionInterval
   siteId?: string
   subdomain: string
+  /** Our own user ID: how the payment finds its way back to the account. */
+  userId: string
   customerEmail?: string
   customerId?: string
 }): Promise<Stripe.Checkout.Session> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = siteUrl()
   const tierConfig = SUBSCRIPTION_TIERS[tier]
   const priceId = tierConfig.prices[interval]
 
@@ -135,10 +138,13 @@ export async function createSubscriptionCheckoutSession({
       tier,
       interval,
       subdomain,
+      userId,
       ...(siteId ? { siteId } : {}),
     },
-    success_url: `${appUrl}/generate?subscribed=true`,
-    cancel_url: `${appUrl}/generate`,
+    // Copied onto the subscription and its invoices, so later payments find the account too.
+    subscription_data: { metadata: { type: 'subscription', tier, userId } },
+    success_url: `${appUrl}/generate?subscribed=true&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}/generate?resume=1`,
   }
 
   // Attach to existing customer if we have one, otherwise pass email for new customer creation
@@ -170,7 +176,7 @@ export async function createDomainCheckoutSession({
   customerEmail?: string
   customerId?: string
 }): Promise<Stripe.Checkout.Session> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = siteUrl()
 
   if (!domainPrice || domainPrice <= 0) {
     throw new Error('domainPrice is required for domain purchase')
@@ -284,7 +290,7 @@ export async function createBrandingRemovalCheckoutSession({
   customerEmail?: string
   customerId?: string
 }): Promise<Stripe.Checkout.Session> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = siteUrl()
   const priceId = process.env.STRIPE_PRICE_BRANDING_REMOVAL
 
   if (!priceId) {
@@ -300,6 +306,8 @@ export async function createBrandingRemovalCheckoutSession({
       siteId,
       subdomain,
     },
+    // Marks the £3 add-on, so a failed £3 payment never switches off the whole site.
+    subscription_data: { metadata: { type: 'branding_removal', siteId } },
     success_url: `${appUrl}/dashboard?payment=success`,
     cancel_url: `${appUrl}/dashboard?payment=cancelled`,
   }

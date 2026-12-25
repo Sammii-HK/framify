@@ -12,6 +12,7 @@ import {
 import type { SubscriptionTier, SubscriptionInterval } from '@/lib/stripe'
 import { downloadPrice, getTemplate } from '@/lib/template-data'
 import { quoteDomainPricePence } from '@/lib/domain-pricing'
+import { appUrl as siteUrl, CUSTOM_DOMAINS_READY, subdomainProblem } from '@/lib/plans'
 
 const VALID_SUBSCRIPTION_TIERS: SubscriptionTier[] = ['starter', 'pro']
 const VALID_INTERVALS: SubscriptionInterval[] = ['monthly', 'yearly']
@@ -47,11 +48,16 @@ export async function POST(req: NextRequest) {
         siteId?: string
       }
 
-      if (!subdomain) {
-        return NextResponse.json(
-          { error: 'subdomain is required' },
-          { status: 400 }
-        )
+      const problem = subdomainProblem(subdomain)
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 })
+
+      // Never take money for an address someone else already has, or a second plan from someone who has one.
+      const taken = await prisma.site.findUnique({ where: { subdomain }, select: { userId: true } })
+      if (taken && taken.userId !== user!.id) {
+        return NextResponse.json({ error: 'That address is already taken. Choose another, then subscribe.' }, { status: 409 })
+      }
+      if (user!.stripeSubscriptionId && user!.subscriptionStatus !== 'canceled') {
+        return NextResponse.json({ error: 'You already have a plan. Change it from your dashboard under Billing.' }, { status: 409 })
       }
 
       if (!interval || !VALID_INTERVALS.includes(interval)) {
@@ -66,6 +72,7 @@ export async function POST(req: NextRequest) {
         interval,
         siteId,
         subdomain,
+        userId: user!.id,
         customerEmail: session?.user?.email || undefined,
         customerId: user?.stripeCustomerId || undefined,
       })
@@ -78,6 +85,9 @@ export async function POST(req: NextRequest) {
 
     // ── Domain purchase checkout (one-off) ──
     if (body.tier === 'domain') {
+      if (!CUSTOM_DOMAINS_READY) {
+        return NextResponse.json({ error: 'Custom domains are not available yet.' }, { status: 400 })
+      }
       const { subdomain, siteId, customDomain } = body as {
         subdomain: string
         siteId: string
@@ -155,7 +165,7 @@ export async function POST(req: NextRequest) {
       const templateType = galleryTemplate.type
       const templateName = galleryTemplate.productName ? `${galleryTemplate.productName} website template` : galleryTemplate.name
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://craftmypage.com'
+      const appUrl = siteUrl()
       const currency = detectCurrency(
         req.headers.get('accept-language') || undefined,
         req.headers.get('cf-ipcountry') || undefined,
@@ -230,7 +240,7 @@ export async function POST(req: NextRequest) {
         ? (product as { title?: string }).title || 'CraftMyPage Template'
         : (product as { name?: string }).name || 'CraftMyPage Component'
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const appUrl = siteUrl()
 
     const checkoutSession = await createCheckoutSession({
       productName,

@@ -2,54 +2,26 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { BRANDING_REMOVAL_MONTHLY, CUSTOM_DOMAINS_READY, PLANS } from '@/lib/plans'
+
+const shared = ['Your own craftmypage.com address', 'Every design and colour palette', 'Contact form, with messages in your dashboard', 'Up to 20 photos', 'Visitor numbers', 'Change it yourself, any time']
 
 const tiers = {
-  starter: {
-    name: 'Starter',
-    description: 'Perfect single-page site for your business',
-    monthly: 9,
-    yearly: 89,
-    features: [
-      'Single-page website',
-      'Hosted on craftmypage.com subdomain',
-      'All templates and colour palettes',
-      'Contact form included',
-      'Mobile responsive',
-      'SEO optimised',
-      'Site analytics',
-      'Email support',
-    ],
-  },
-  pro: {
-    name: 'Pro',
-    description: 'Multi-page sites for businesses that need more',
-    monthly: 19,
-    yearly: 179,
-    popular: true,
-    features: [
-      'Multi-page website (up to 7 pages)',
-      'Hosted on craftmypage.com subdomain',
-      'All templates and colour palettes',
-      'Contact form included',
-      'Site analytics',
-      'Mobile responsive',
-      'SEO optimised',
-      'Priority support',
-    ],
-  },
+  starter: { ...PLANS.starter, description: 'Everything on one page', features: ['One-page website', ...shared] },
+  pro: { ...PLANS.pro, description: 'A separate page for each part of your business', features: ['Separate pages for services, prices, team and more', ...shared] },
 }
 
 export function PricingSection() {
   const [interval, setInterval] = useState<'monthly' | 'yearly'>('yearly')
 
   return (
-    <section className="bg-white">
+    <section id="pricing" className="bg-white">
       <div className="mx-auto max-w-5xl px-6 py-20 md:py-24">
         <h2 className="text-3xl md:text-4xl font-bold text-neutral-900 text-center tracking-tight">
           Simple, honest pricing
         </h2>
         <p className="mt-4 text-neutral-500 text-center text-lg max-w-xl mx-auto">
-          Generate and preview your site for free. Subscribe when you are ready to publish.
+          Build your site and see it for free. Pay only when you want it live.
         </p>
 
         {/* Interval toggle */}
@@ -73,7 +45,7 @@ export function PricingSection() {
           </span>
           {interval === 'yearly' && (
             <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold text-green-700 bg-green-100">
-              Save up to 22%
+              Save up to {Math.round((1 - PLANS.starter.yearly / (PLANS.starter.monthly * 12)) * 100)}%
             </span>
           )}
         </div>
@@ -109,9 +81,6 @@ export function PricingSection() {
 
           {/* Pro */}
           <div className="rounded-xl border-2 border-brand-600 p-8 relative">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
-              Most popular
-            </div>
             <h3 className="text-lg font-semibold text-neutral-900">{tiers.pro.name}</h3>
             <p className="mt-1 text-sm text-neutral-500">{tiers.pro.description}</p>
             <p className="mt-6">
@@ -142,12 +111,13 @@ export function PricingSection() {
         {/* Add-ons */}
         <div className="mt-16 max-w-3xl mx-auto">
           <h3 className="text-xl font-semibold text-neutral-900 text-center mb-2">
-            Optional add-ons
+            Optional extra
           </h3>
           <p className="text-sm text-neutral-500 text-center mb-8">
             Available on any plan once your site is live.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={CUSTOM_DOMAINS_READY ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'max-w-md mx-auto'}>
+            {CUSTOM_DOMAINS_READY && (
             <div className="rounded-xl border border-neutral-200 p-6">
               <div className="flex items-start justify-between mb-2">
                 <h4 className="font-semibold text-neutral-900">Custom domain</h4>
@@ -157,13 +127,14 @@ export function PricingSection() {
                 Connect your own domain (e.g. yourbusiness.co.uk) instead of a .craftmypage.com subdomain. Price depends on the domain.
               </p>
             </div>
+            )}
             <div className="rounded-xl border border-neutral-200 p-6">
               <div className="flex items-start justify-between mb-2">
                 <h4 className="font-semibold text-neutral-900">Remove branding</h4>
-                <span className="text-sm text-neutral-500">£3/mo</span>
+                <span className="text-sm text-neutral-500">£{BRANDING_REMOVAL_MONTHLY}/mo</span>
               </div>
               <p className="text-sm text-neutral-500">
-                Remove the &quot;Created with CraftMyPage&quot; footer from your site for a fully white-label look.
+                Remove the &quot;Made with CraftMyPage&quot; line from the bottom of your site.
               </p>
             </div>
           </div>
@@ -172,7 +143,7 @@ export function PricingSection() {
         <div className="mt-10 text-center">
           <p className="text-sm font-medium text-neutral-700">30-day money-back guarantee</p>
           <p className="text-xs text-neutral-400 mt-1">
-            Not happy? Request a full refund within 30 days, no questions asked.
+            Not for you? Press the refund button in your dashboard within 30 days and get all of it back.
           </p>
         </div>
 

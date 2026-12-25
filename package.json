@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
+    "test": "node --import ./lib/test-resolve.mjs --test lib/*.test.mts",
     "lint": "eslint app components lib --ext .ts,.tsx",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",

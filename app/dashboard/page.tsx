@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import CustomDomainSetup from '@/components/CustomDomainSetup'
 import DomainSearch from '@/components/DomainSearch'
+import FormSubmissions from '@/components/FormSubmissions'
+import { palettes } from '@/lib/template-data'
+import { BRANDING_REMOVAL_MONTHLY, CUSTOM_DOMAINS_READY, PLANS, SITE_DOMAIN } from '@/lib/plans'
 
 interface BillingInfo {
   plan: string
@@ -42,22 +45,10 @@ interface SiteRecord {
   updatedAt: string
 }
 
-const paletteLabels: Record<string, string> = {
-  'dark-celestial': 'Dark Celestial',
-  'earthy-sage': 'Earthy Sage',
-  'ethereal-light': 'Ethereal Light',
-  'crystal-rose': 'Crystal Rose',
-  'steel-blue': 'Steel Blue',
-  'warm-amber': 'Warm Amber',
-}
-
-const paletteGradients: Record<string, string> = {
-  'dark-celestial': 'linear-gradient(135deg, #0D0B1A 0%, #1E1A42 50%, #C4A265 100%)',
-  'earthy-sage': 'linear-gradient(135deg, #1A1F1A 0%, #2C3E2D 50%, #8B9E7C 100%)',
-  'ethereal-light': 'linear-gradient(135deg, #9B72CF 0%, #C9A8E8 50%, #F8F6FC 100%)',
-  'crystal-rose': 'linear-gradient(135deg, #1A1517 0%, #3A2830 50%, #C4868B 100%)',
-  'steel-blue': 'linear-gradient(135deg, #0F1923 0%, #1A2735 50%, #4A90D9 100%)',
-  'warm-amber': 'linear-gradient(135deg, #1F1710 0%, #2A2018 50%, #D4943A 100%)',
+const paletteName = (id: string) => palettes.find((p) => p.id === id)?.name || id
+const paletteGradient = (id: string) => {
+  const p = palettes.find((x) => x.id === id) || palettes[0]
+  return `linear-gradient(135deg, ${p.darkBg} 0%, ${p.accent} 100%)`
 }
 
 const renewalStatusConfig: Record<string, { label: string; colour: string }> = {
@@ -149,6 +140,7 @@ export default function DashboardPage() {
   const [sites, setSites] = useState<SiteRecord[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [domainSetupSiteId, setDomainSetupSiteId] = useState<string | null>(null)
   const [billing, setBilling] = useState<BillingInfo | null>(null)
   const [billingLoading, setBillingLoading] = useState(false)
@@ -233,13 +225,49 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/billing/cancel', { method: 'POST' })
       if (res.ok) {
-        const data = await res.json()
-        setBilling(data)
+        setNotice('Your plan is cancelled. Your sites stay live until the end of the time you have paid for.')
       } else {
         setError('Could not cancel your plan. Please try again.')
       }
     } catch {
       setError('Could not cancel your plan. Please try again.')
+    }
+    setBillingLoading(false)
+  }
+
+  async function handleUpgrade() {
+    if (!window.confirm('Move to Pro now? Your card is charged the difference for the time left on your plan.')) return
+    setBillingLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/billing/upgrade', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok) {
+        setNotice('You are on Pro. Your site now has a page for each part.')
+        setBilling((b) => b && { ...b, plan: 'pro' })
+      } else setError(data.error)
+    } catch {
+      setError('Could not change your plan. Please try again.')
+    }
+    setBillingLoading(false)
+  }
+
+  async function handleRefund() {
+    if (!window.confirm('Get your money back and take your sites offline now? This works within 30 days of subscribing.')) return
+    setBillingLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/billing/refund', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok) {
+        setNotice('Your refund is on its way back to your card. Banks usually take 5 to 10 days to show it.')
+        setBilling((b) => b && { ...b, plan: 'free', subscriptionStatus: 'canceled' })
+        setSites((all) => all.map((s) => ({ ...s, status: s.status === 'PUBLISHED' ? 'SUSPENDED' : s.status })))
+      } else {
+        setError(data.error || 'Could not refund your plan. Please try again.')
+      }
+    } catch {
+      setError('Could not refund your plan. Please try again.')
     }
     setBillingLoading(false)
   }
@@ -256,7 +284,6 @@ export default function DashboardPage() {
         return sDate > new Date(latest.updatedAt) ? s : latest
       })
     : null
-  const customerDomain = process.env.NEXT_PUBLIC_CUSTOMER_DOMAIN || 'craftmypage.com'
 
   // Domain renewal info keyed by siteId
   const renewalsBySite = new Map(
@@ -309,6 +336,12 @@ export default function DashboardPage() {
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             {error}
+          </div>
+        )}
+
+        {notice && (
+          <div role="status" className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm">
+            {notice}
           </div>
         )}
 
@@ -371,7 +404,7 @@ export default function DashboardPage() {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={handleManageBilling}
                   disabled={billingLoading}
@@ -386,6 +419,15 @@ export default function DashboardPage() {
                     className="px-4 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
                   >
                     Cancel plan
+                  </button>
+                )}
+                {billing.subscriptionStatus === 'active' && (
+                  <button
+                    onClick={handleRefund}
+                    disabled={billingLoading}
+                    className="px-4 py-2 text-sm font-medium text-neutral-700 bg-neutral-50 border border-neutral-200 rounded-lg hover:bg-neutral-100 transition-colors disabled:opacity-50"
+                  >
+                    30-day refund
                   </button>
                 )}
               </div>
@@ -416,7 +458,7 @@ export default function DashboardPage() {
           <div className="bg-gradient-to-r from-brand-50 to-indigo-50 rounded-xl border border-brand-200 p-5 mb-8">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <p className="text-sm text-neutral-700">
-                Subscribe to publish your site. Plans start at <span className="font-semibold">£9/mo</span>.
+                Subscribe to publish your site. Plans start at <span className="font-semibold">£{PLANS.starter.monthly}/mo</span>.
               </p>
               <Link
                 href="/#pricing"
@@ -433,14 +475,15 @@ export default function DashboardPage() {
           <div className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl border border-purple-200 p-5 mb-8">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <p className="text-sm text-neutral-700">
-                Need more pages? Upgrade to Pro for multi-page sites with up to 7 pages and priority support.
+                Need more pages? Pro gives each part of your business its own page. £{PLANS.pro.monthly} a month or £{PLANS.pro.yearly} a year, and you only pay the difference now.
               </p>
-              <Link
-                href="/#pricing"
-                className="inline-flex items-center justify-center px-5 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors shadow-sm whitespace-nowrap"
+              <button
+                onClick={handleUpgrade}
+                disabled={billingLoading}
+                className="inline-flex items-center justify-center px-5 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors shadow-sm whitespace-nowrap disabled:opacity-50"
               >
                 Upgrade to Pro
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -471,14 +514,22 @@ export default function DashboardPage() {
           </div>
         )}
 
+        {/* Messages from their websites. There is no email alert, so they sit at the top. */}
+        {sites.length > 0 && (
+          <section className="bg-white rounded-xl border border-neutral-200 p-5 mb-8">
+            <h2 className="text-sm font-medium text-neutral-900 mb-3">Messages from your website</h2>
+            <FormSubmissions />
+          </section>
+        )}
+
         {/* Site cards */}
         {sites.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {sites.map(site => {
               const isPublished = site.status === 'PUBLISHED'
               const isSuspended = site.status === 'SUSPENDED'
-              const siteUrl = `${site.subdomain}.${customerDomain}`
-              const gradient = paletteGradients[site.palette] || 'linear-gradient(135deg, #6B7280 0%, #9CA3AF 100%)'
+              const siteUrl = `${site.subdomain}.${SITE_DOMAIN}`
+              const gradient = paletteGradient(site.palette)
               const renewal = renewalsBySite.get(site.id)
 
               return (
@@ -534,7 +585,7 @@ export default function DashboardPage() {
 
                     {/* Meta row */}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400 mb-4">
-                      <span>{paletteLabels[site.palette] || site.palette}</span>
+                      <span>{paletteName(site.palette)}</span>
                       {site.publishedAt && (
                         <>
                           <span className="text-neutral-300">|</span>
@@ -590,9 +641,9 @@ export default function DashboardPage() {
                           Analytics
                         </Link>
                       )}
-                      {site.cfDeploymentUrl && (
+                      {isPublished && (
                         <a
-                          href={site.cfDeploymentUrl}
+                          href={`https://${site.customDomain || siteUrl}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex-1 px-4 py-2 text-sm font-medium text-center text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition-colors"
@@ -605,7 +656,7 @@ export default function DashboardPage() {
                     {/* Add-on upsells */}
                     {isPublished && isPaidPlan && (
                       <div className="flex flex-wrap gap-2 mt-2">
-                        {!site.customDomain && (
+                        {CUSTOM_DOMAINS_READY && !site.customDomain && (
                           <button
                             onClick={() => setDomainSetupSiteId(domainSetupSiteId === site.id ? null : site.id)}
                             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200 rounded-lg hover:bg-brand-100 transition-colors"
@@ -624,7 +675,7 @@ export default function DashboardPage() {
                             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
                             </svg>
-                            Remove branding — £3/mo
+                            Remove branding, £{BRANDING_REMOVAL_MONTHLY}/mo
                           </button>
                         )}
                         {site.hideBranding && (

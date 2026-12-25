@@ -21,7 +21,7 @@ const EXPECTED_PRODUCTS = [
     envKey: 'STRIPE_PRICE_STARTER_YEARLY',
     name: 'CraftMyPage Starter',
     description: 'Single-page website builder with hosting (annual)',
-    amount: 8900, // £89/yr
+    amount: 7900, // £79/yr
     interval: 'year' as const,
   },
   {
@@ -35,7 +35,7 @@ const EXPECTED_PRODUCTS = [
     envKey: 'STRIPE_PRICE_PRO_YEARLY',
     name: 'CraftMyPage Pro',
     description: 'Multi-page website builder with hosting (annual)',
-    amount: 17900, // £179/yr
+    amount: 16900, // £169/yr
     interval: 'year' as const,
   },
   {

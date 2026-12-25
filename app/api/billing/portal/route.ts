@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { auth0 } from '@/lib/auth0'
 import { findOrCreateUser } from '@/lib/users'
 import { createBillingPortalSession } from '@/lib/stripe'
+import { appUrl as siteUrl } from '@/lib/plans'
 
 export async function POST() {
   try {
@@ -19,7 +20,7 @@ export async function POST() {
       )
     }
 
-    const appUrl = process.env.APP_BASE_URL || 'http://localhost:3000'
+    const appUrl = process.env.APP_BASE_URL?.trim() || siteUrl()
     const portalSession = await createBillingPortalSession(
       user.stripeCustomerId,
       `${appUrl}/dashboard`

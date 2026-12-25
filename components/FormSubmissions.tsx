@@ -75,7 +75,7 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
     return (
       <div className="animate-pulse space-y-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-16 bg-gray-800 rounded-lg" />
+          <div key={i} className="h-16 bg-neutral-100 rounded-lg" />
         ))}
       </div>
     )
@@ -83,7 +83,7 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
 
   if (error) {
     return (
-      <div className="text-red-400 bg-red-900/20 border border-red-800 rounded-lg p-4">
+      <div className="text-red-700 bg-red-50 border border-red-200 rounded-lg p-4">
         {error}
       </div>
     )
@@ -91,7 +91,7 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
 
   if (submissions.length === 0) {
     return (
-      <div className="text-center py-12 text-gray-400">
+      <div className="text-center py-4 text-neutral-500">
         <svg
           className="w-12 h-12 mx-auto mb-3 opacity-40"
           fill="none"
@@ -105,9 +105,9 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
             d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
           />
         </svg>
-        <p>No form submissions yet</p>
-        <p className="text-sm mt-1 text-gray-500">
-          Submissions from your site contact forms will appear here.
+        <p>No messages yet</p>
+        <p className="text-sm mt-1 text-neutral-500">
+          When someone fills in the form on your site, it shows here. Check back now and then: there is no email alert.
         </p>
       </div>
     )
@@ -116,7 +116,7 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold">Form submissions</h3>
+        <span />
         {unreadCount > 0 && (
           <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-600 text-white">
             {unreadCount} unread
@@ -132,8 +132,8 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
               key={sub.id}
               className={`rounded-lg border transition-colors ${
                 sub.read
-                  ? 'bg-gray-900/40 border-gray-800'
-                  : 'bg-gray-900 border-gray-700'
+                  ? 'bg-white border-neutral-200'
+                  : 'bg-brand-50 border-brand-200'
               }`}
             >
               <button
@@ -153,18 +153,18 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
                     <span
                       className={`text-sm truncate ${
                         sub.read
-                          ? 'text-gray-400'
+                          ? 'text-neutral-500'
                           : 'text-white font-medium'
                       }`}
                     >
                       {sub.name}
                     </span>
-                    <span className="text-xs text-gray-500 truncate">
+                    <span className="text-xs text-neutral-500 truncate">
                       {sub.email}
                     </span>
                   </div>
                   {!isExpanded && (
-                    <p className="text-xs text-gray-500 truncate mt-0.5">
+                    <p className="text-xs text-neutral-500 truncate mt-0.5">
                       {sub.message}
                     </p>
                   )}
@@ -172,15 +172,15 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
 
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {!siteId && (
-                    <span className="text-xs text-gray-600 bg-gray-800 px-2 py-0.5 rounded">
+                    <span className="text-xs text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded">
                       {sub.site.subdomain}
                     </span>
                   )}
-                  <span className="text-xs text-gray-500 whitespace-nowrap">
+                  <span className="text-xs text-neutral-500 whitespace-nowrap">
                     {formatDate(sub.createdAt)}
                   </span>
                   <svg
-                    className={`w-4 h-4 text-gray-500 transition-transform ${
+                    className={`w-4 h-4 text-neutral-500 transition-transform ${
                       isExpanded ? 'rotate-180' : ''
                     }`}
                     fill="none"
@@ -198,21 +198,21 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
               </button>
 
               {isExpanded && (
-                <div className="px-4 pb-4 border-t border-gray-800">
+                <div className="px-4 pb-4 border-t border-neutral-200">
                   <div className="pt-3 space-y-3">
                     <div>
-                      <span className="text-xs text-gray-500 uppercase tracking-wide">
+                      <span className="text-xs text-neutral-500 uppercase tracking-wide">
                         From
                       </span>
-                      <p className="text-sm text-gray-300">
+                      <p className="text-sm text-neutral-700">
                         {sub.name} &lt;{sub.email}&gt;
                       </p>
                     </div>
                     <div>
-                      <span className="text-xs text-gray-500 uppercase tracking-wide">
+                      <span className="text-xs text-neutral-500 uppercase tracking-wide">
                         Message
                       </span>
-                      <p className="text-sm text-gray-300 whitespace-pre-wrap mt-1">
+                      <p className="text-sm text-neutral-700 whitespace-pre-wrap mt-1">
                         {sub.message}
                       </p>
                     </div>
@@ -223,7 +223,7 @@ export default function FormSubmissions({ siteId }: FormSubmissionsProps) {
                           e.stopPropagation()
                           toggleRead(sub.id, sub.read)
                         }}
-                        className="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:text-white hover:border-gray-600 transition-colors"
+                        className="text-xs px-3 py-1.5 rounded border border-neutral-200 text-neutral-500 hover:text-neutral-900 hover:border-neutral-400 transition-colors"
                       >
                         {sub.read ? 'Mark as unread' : 'Mark as read'}
                       </button>

@@ -3,8 +3,7 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 
-import { palettes, templates, categories, type Palette, type Template, type CategoryType } from '@/lib/template-data'
-import TemplateMockup from '@/components/TemplateMockup'
+import { palettes, templates, categories, templateShot, type CategoryType } from '@/lib/template-data'
 
 // ---------------------------------------------------------------------------
 // Icons
@@ -41,9 +40,6 @@ function MoonIcon() {
 type FilterType = 'all' | 'single' | 'multi'
 
 export default function TemplatesPage() {
-  const [activePalettes, setActivePalettes] = useState<Record<string, number>>(
-    Object.fromEntries(templates.map((t) => [t.type, 0]))
-  )
   const [darkModes, setDarkModes] = useState<Record<string, boolean>>(
     Object.fromEntries(templates.map((t) => [t.type, true]))
   )
@@ -107,7 +103,7 @@ export default function TemplatesPage() {
             Pick the layout that fits your business
           </h1>
           <p className="mt-4 text-lg text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto">
-            {templates.length} templates across {palettes.length} colour palettes. Single-page sites for quick launches, multi-page sites when you need room to grow.
+            Every picture is a real site. Pick one, choose from {palettes.length} colour palettes, light or dark, and fill in your own details.
           </p>
         </div>
       </section>
@@ -175,8 +171,6 @@ export default function TemplatesPage() {
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredTemplates.map((template) => {
-            const activeIndex = activePalettes[template.type]
-            const activePalette = palettes[activeIndex]
             const isDark = darkModes[template.type]
 
             return (
@@ -199,31 +193,20 @@ export default function TemplatesPage() {
                       />
                     </span>
                   ) : (
-                    <TemplateMockup palette={activePalette} template={template} isDark={isDark} />
+                    <span className="block overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700 aspect-[16/10] bg-neutral-100 dark:bg-neutral-800">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={templateShot(template.type)} alt={`${template.name} example website`} width={1200} height={750} loading="lazy" className="w-full h-full object-cover object-top" />
+                    </span>
                   )}
                   {template.kit && (
                     <span className="absolute top-6 left-6 rounded-full bg-brand-600 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white shadow">New</span>
                   )}
                 </Link>
 
-                {/* Controls row */}
+                {/* Light and dark pictures of a kit */}
+                {template.kit && (
                 <div className="px-4 pt-3 flex items-center gap-1.5">
-                  {template.kit ? (
-                    <span className="text-xs text-neutral-500 dark:text-neutral-400">Real screenshot · 3 palettes</span>
-                  ) : palettes.map((palette, index) => (
-                    <button
-                      key={palette.id}
-                      onClick={() => setActivePalettes((prev) => ({ ...prev, [template.type]: index }))}
-                      className={`w-4 h-4 rounded-full border-2 transition-all ${
-                        index === activeIndex
-                          ? 'border-brand-600 scale-125 ring-2 ring-brand-600/20'
-                          : 'border-neutral-300 dark:border-neutral-600 hover:border-neutral-400 dark:hover:border-neutral-500 hover:scale-110'
-                      }`}
-                      style={{ backgroundColor: palette.accent }}
-                      title={palette.name}
-                    />
-                  ))}
-
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">Real screenshot · 3 palettes</span>
                   {/* Light/dark toggle */}
                   <div className="ml-auto flex items-center gap-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-full p-0.5">
                     <button
@@ -250,9 +233,10 @@ export default function TemplatesPage() {
                     </button>
                   </div>
                 </div>
+                )}
 
                 {/* Info */}
-                <div className="p-4 pt-2">
+                <div className="p-4 pt-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Link href={`/templates/${template.type}`}>
                       <h2 className="text-lg font-semibold text-neutral-900 dark:text-white group-hover:text-brand-600 transition-colors">
@@ -264,7 +248,7 @@ export default function TemplatesPage() {
                         ? 'bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400'
                         : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
                     }`}>
-                      {template.pages === 'multi' ? `${template.pageCount} pages` : '1 page'}
+                      {template.pages === 'multi' ? `${template.pageCount} pages, Pro` : '1 page'}
                     </span>
                   </div>
                   <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed line-clamp-2">
@@ -301,26 +285,14 @@ export default function TemplatesPage() {
                       href={`/generate?template=${template.type}`}
                       className="flex-1 text-center rounded-lg bg-brand-600 hover:bg-brand-700 px-3 py-2 text-sm font-semibold text-white transition-colors"
                     >
-                      Deploy this now
+                      Use this design
                     </Link>
-                    {/* Legacy gallery templates all download the same generic page, so
-                        only finished kits are sold as downloads until each has a real kit. */}
-                    {template.price && template.kit ? (
-                      <button
-                        onClick={() => buyTemplate(template.type)}
-                        disabled={buyingTemplate === template.type}
-                        className="flex-1 text-center rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800 px-3 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {buyingTemplate === template.type ? 'Redirecting...' : `Download · £${template.price}`}
-                      </button>
-                    ) : (
-                      <Link
-                        href={`/templates/${template.type}`}
-                        className="flex-1 text-center rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800 px-3 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors"
-                      >
-                        Details<span className="sr-only"> for {template.name}</span>
-                      </Link>
-                    )}
+                    <Link
+                      href={`/templates/${template.type}`}
+                      className="flex-1 text-center rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-800 px-3 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300 transition-colors"
+                    >
+                      Details<span className="sr-only"> for {template.name}</span>
+                    </Link>
                     </>
                     )}
                   </div>
@@ -335,10 +307,10 @@ export default function TemplatesPage() {
       <section className="bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
         <div className="mx-auto max-w-5xl px-6 py-16 md:py-20 text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white tracking-tight">
-            Want it live without the hassle?
+            Not sure which one?
           </h2>
           <p className="mt-3 text-neutral-500 dark:text-neutral-400 max-w-lg mx-auto">
-            Hit <strong className="text-neutral-700 dark:text-neutral-300">Deploy this now</strong> on any template and we handle everything — hosting, your domain, SSL, and deployment. You&apos;re live in minutes with zero technical setup.
+            Start with any design. You can switch later without losing what you have typed.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link

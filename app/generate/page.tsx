@@ -1,22 +1,14 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { palettes as galleryPalettes, templates as galleryTemplates } from '@/lib/template-data'
-import TemplateMockup from '@/components/TemplateMockup'
+import { builderTemplates, palettes, templateShot } from '@/lib/template-data'
+import { isProTemplate, isSiteKind, sitePages, siteColours, siteKind, type SiteContent as SavedContent } from '@/lib/site-html'
+import { demoSite, withExample } from '@/lib/demo-sites'
+import { BRANDING_REMOVAL_MONTHLY, PLANS, SITE_DOMAIN, subdomainProblem, toSubdomain } from '@/lib/plans'
 import ImageUpload from '@/components/ImageUpload'
-
-type PaletteKey = 'dark-celestial' | 'earthy-sage' | 'ethereal-light' | 'crystal-rose' | 'steel-blue' | 'warm-amber'
-
-const palettes: Record<PaletteKey, { name: string; bg: string; accent: string; text: string; description: string }> = {
-  'dark-celestial': { name: 'Dark Celestial', bg: '#0D0B1A', accent: '#C9A84C', text: '#F5F0E8', description: 'Deep indigo with golden starlight' },
-  'earthy-sage': { name: 'Earthy Sage', bg: '#1A1F1A', accent: '#8B9A6B', text: '#E8E0D4', description: 'Forest greens with warm stone' },
-  'ethereal-light': { name: 'Ethereal Light', bg: '#F8F6FC', accent: '#9B8EC4', text: '#2D2B3D', description: 'Soft lavender with gentle violet' },
-  'crystal-rose': { name: 'Crystal Rose', bg: '#1A1517', accent: '#D4A0A0', text: '#F0E6E8', description: 'Warm blush with dusty rose' },
-  'steel-blue': { name: 'Steel Blue', bg: '#0F1923', accent: '#4A90D9', text: '#E8EDF2', description: 'Dark steel with strong blue' },
-  'warm-amber': { name: 'Warm Amber', bg: '#1F1710', accent: '#D4943A', text: '#F0E8DC', description: 'Dark brown with warm amber gold' },
-}
+import SitePreview from '@/components/SitePreview'
 
 interface Service {
   title: string
@@ -74,7 +66,8 @@ interface SiteContent {
   businessName: string
   tagline: string
   description: string
-  palette: PaletteKey
+  palette: string
+  theme: 'light' | 'dark'
   services: Service[]
   testimonials: Testimonial[]
   contact: {
@@ -103,83 +96,6 @@ interface SiteContent {
   processSteps?: ProcessStep[]
 }
 
-const templateTypes = [
-  { id: 'standard', name: 'Standard', description: 'Works for any business' },
-  { id: 'trades', name: 'Trades & Services', description: 'Plumbers, builders, electricians' },
-  { id: 'salon', name: 'Hair & Beauty', description: 'Salons, spas, beauty studios' },
-  { id: 'restaurant', name: 'Food & Drink', description: 'Restaurants, cafes, takeaways' },
-  { id: 'portfolio', name: 'Portfolio', description: 'Photographers, designers, artists' },
-  { id: 'consultant', name: 'Professional', description: 'Consultants, coaches, freelancers' },
-]
-
-// Map generate page template IDs to gallery template types for previews
-const templateToGalleryType: Record<string, string> = {
-  standard: 'standard',
-  trades: 'trades',
-  salon: 'hair-beauty',
-  restaurant: 'food-drink',
-  portfolio: 'portfolio',
-  consultant: 'professional',
-}
-
-const defaultGalleryPalette = galleryPalettes[0] // dark-celestial
-
-function TemplateIcon({ id, className }: { id: string; className?: string }) {
-  const cls = className || 'w-8 h-8'
-  switch (id) {
-    case 'standard':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        </svg>
-      )
-    case 'trades':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-        </svg>
-      )
-    case 'salon':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="6" cy="6" r="3" />
-          <path d="M8.12 8.12L12 12" />
-          <path d="M20 4L8.12 15.88" />
-          <circle cx="6" cy="18" r="3" />
-          <path d="M14.8 14.8L20 20" />
-        </svg>
-      )
-    case 'restaurant':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-          <line x1="6" y1="1" x2="6" y2="4" />
-          <line x1="10" y1="1" x2="10" y2="4" />
-          <line x1="14" y1="1" x2="14" y2="4" />
-        </svg>
-      )
-    case 'portfolio':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-          <circle cx="12" cy="13" r="4" />
-        </svg>
-      )
-    case 'consultant':
-      return (
-        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-        </svg>
-      )
-    default:
-      return null
-  }
-}
-
 const defaultDays: OpeningHour[] = [
   { day: 'Monday', hours: '' },
   { day: 'Tuesday', hours: '' },
@@ -195,7 +111,8 @@ const defaultContent: SiteContent = {
   businessName: '',
   tagline: '',
   description: '',
-  palette: 'dark-celestial',
+  palette: 'steel-blue',
+  theme: 'light',
   services: [
     { title: '', description: '', price: '', duration: '' },
     { title: '', description: '', price: '', duration: '' },
@@ -211,16 +128,33 @@ const defaultContent: SiteContent = {
   images: { gallery: [] },
 }
 
-function getSteps(templateType: string): string[] {
-  const base = ['Template', 'Business', 'Style']
-  const templateStep = templateType === 'trades' ? 'Trade Details'
-    : templateType === 'salon' ? 'Salon Details'
-    : templateType === 'restaurant' ? 'Menu & Hours'
-    : templateType === 'portfolio' ? 'Projects'
-    : templateType === 'consultant' ? 'Expertise'
-    : 'Services'
-  return [...base, templateStep, 'Testimonials', 'Contact', 'Preview']
+/** Switches design without losing anything already typed, and opens the boxes that design uses. */
+function withTemplate(content: SiteContent, id: string, keepPalette: boolean): SiteContent {
+  const next = { ...content, templateType: id }
+  if (!keepPalette) next.palette = demoSite(id)?.palette || content.palette
+  const base = siteKind(id).base
+  if (base === 'salon') {
+    next.treatments = content.treatments || [{ name: '', price: '', duration: '' }]
+    next.teamMembers = content.teamMembers || [{ name: '', role: '' }]
+  } else if (base === 'restaurant') {
+    next.menuCategories = content.menuCategories || [{ name: '', items: [{ name: '', description: '', price: '' }] }]
+    next.openingHours = content.openingHours || [...defaultDays]
+  } else if (base === 'portfolio') {
+    next.projects = content.projects || [{ title: '', description: '', imageUrl: '' }]
+  } else if (base === 'consultant') {
+    next.specialisms = content.specialisms || []
+    next.processSteps = content.processSteps || [{ title: '', description: '' }]
+  }
+  return next
 }
+
+const STEP_NAMES = { standard: 'Services', trades: 'Services and areas', salon: 'Prices and team', restaurant: 'Menu and hours', portfolio: 'Your work', consultant: 'What you do' }
+
+function getSteps(templateType: string): string[] {
+  return ['Design', 'Your business', 'Colours', STEP_NAMES[siteKind(templateType).base], 'Reviews', 'Contact', 'Go live']
+}
+
+const DRAFT = 'craftmypage_draft'
 
 export default function GeneratePage() {
   return (
@@ -234,87 +168,108 @@ function GeneratePageInner() {
   const searchParams = useSearchParams()
   const [content, setContent] = useState<SiteContent>(defaultContent)
   const [step, setStep] = useState(0)
-  const [generating, setGenerating] = useState(false)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
   const [publishError, setPublishError] = useState('')
-  const [needsSubscription, setNeedsSubscription] = useState(false)
-  const [checkingOut, setCheckingOut] = useState(false)
+  const [checkingOut, setCheckingOut] = useState<string | null>(null)
+  const [paid, setPaid] = useState(false)
   const [subdomain, setSubdomain] = useState('')
   const [editingSiteId, setEditingSiteId] = useState<string | null>(null)
+  const [account, setAccount] = useState<{ plan: string; canPublish: boolean } | null>(null)
+  const [wantPro, setWantPro] = useState(false)
+  const [interval, setInterval] = useState<'monthly' | 'yearly'>('monthly')
+  const [peek, setPeek] = useState(false)
+  const loaded = useRef(false)
+  const pickedPalette = useRef(false)
   const [newAccreditation, setNewAccreditation] = useState('')
   const [newSpecialism, setNewSpecialism] = useState('')
 
-  // Load site data when editing an existing site, or restore a draft after login redirect
+  // Pick up where they left off: a site they are editing, or the draft in this browser.
   useEffect(() => {
+    if (loaded.current) return
+    loaded.current = true
+    fetch('/api/billing/status').then((r) => (r.ok ? r.json() : null)).then((b) => b && setAccount({ plan: b.plan, canPublish: b.canPublish })).catch(() => {})
+
     const editId = searchParams.get('edit')
-    const templateParam = searchParams.get('template')
-
-    if (editId) {
-      try {
-        const raw = localStorage.getItem('craftmypage_edit_site')
-        if (raw) {
-          const site = JSON.parse(raw)
-          if (site.id === editId) {
-            setContent(site.content)
-            setSubdomain(site.subdomain || '')
-            setEditingSiteId(site.id)
-            localStorage.removeItem('craftmypage_edit_site')
-          }
-        }
-      } catch {
-        // ignore malformed data
-      }
-      return
-    }
-
-    // Restore draft saved before auth or checkout redirect
+    let next: SiteContent = defaultContent
+    let slug = ''
+    let siteId: string | null = null
     try {
-      const draftRaw = localStorage.getItem('craftmypage_draft')
-      if (draftRaw) {
-        const draft = JSON.parse(draftRaw)
-        if (draft.content) {
-          setContent(draft.content)
-          if (draft.subdomain) setSubdomain(draft.subdomain)
-          if (draft.step) setStep(draft.step)
-          // Auto-publish after returning from successful subscription checkout
-          if (searchParams.get('subscribed') === 'true') {
-            localStorage.removeItem('craftmypage_draft')
-            // Delay slightly to allow state to settle
-            setTimeout(() => {
-              const publishBtn = document.querySelector('[data-publish-btn]') as HTMLButtonElement
-              if (publishBtn) publishBtn.click()
-            }, 500)
-          } else {
-            localStorage.removeItem('craftmypage_draft')
-          }
-          return
-        }
+      const site = editId ? JSON.parse(localStorage.getItem('craftmypage_edit_site') || 'null') : null
+      const draft = JSON.parse(localStorage.getItem(DRAFT) || 'null')
+      if (site?.id === editId && site?.content) {
+        next = { ...defaultContent, ...site.content }
+        slug = site.subdomain || ''
+        siteId = site.id
+        pickedPalette.current = true
+      } else if (draft?.content) {
+        next = { ...defaultContent, ...draft.content }
+        slug = draft.subdomain || ''
+        siteId = draft.siteId || null
+        pickedPalette.current = !!draft.pickedPalette
+        setWantPro(!!draft.wantPro)
+        if (searchParams.get('subscribed') === 'true' || searchParams.get('resume')) setStep(6)
       }
     } catch {
-      // ignore
+      // A damaged draft is ignored: they start fresh.
     }
 
-    // Handle ?template= from gallery page
-    if (templateParam) {
-      const galleryToGenerate: Record<string, string> = {
-        standard: 'standard',
-        trades: 'trades',
-        'hair-beauty': 'salon',
-        'food-drink': 'restaurant',
-        portfolio: 'portfolio',
-        professional: 'consultant',
-      }
-      const genType = galleryToGenerate[templateParam] || templateParam
-      if (templateTypes.some(t => t.id === genType)) {
-        selectTemplate(genType)
-        setStep(1)
-      }
+    const wanted = searchParams.get('template') || ''
+    if (!editId && isSiteKind(wanted)) {
+      next = withTemplate(next, wanted, pickedPalette.current)
+      setWantPro(isProTemplate(wanted))
+      setStep(1)
     }
+    const colour = searchParams.get('palette') || ''
+    if (palettes.some((p) => p.id === colour)) {
+      next = { ...next, palette: colour }
+      pickedPalette.current = true
+    }
+    const theme = searchParams.get('theme')
+    if (theme === 'dark' || theme === 'light') next = { ...next, theme }
+
+    setContent(next)
+    setSubdomain(slug)
+    setEditingSiteId(siteId)
+
+    // Back from paying: unlock the account, then put the site live without another click.
+    const paidSession = searchParams.get('session_id')
+    if (searchParams.get('subscribed') === 'true' && paidSession) {
+      setPaid(true)
+      setStep(6)
+      finishPurchase(paidSession, next, slug)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
+  // Keep a copy as they type, so closing the page or signing in never loses their work.
+  useEffect(() => {
+    if (!loaded.current || !content.templateType || publishedUrl) return
+    localStorage.setItem(DRAFT, JSON.stringify({ content, subdomain, siteId: editingSiteId, wantPro, pickedPalette: pickedPalette.current }))
+  }, [content, subdomain, editingSiteId, wantPro, publishedUrl])
+
+  async function finishPurchase(sessionId: string, site: SiteContent, slug: string) {
+    setPublishing(true)
+    setPublishError('')
+    try {
+      const res = await fetch('/api/checkout/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setAccount({ plan: data.plan, canPublish: true })
+      setWantPro(data.plan === 'pro')
+      await publish(site, slug)
+    } catch (err) {
+      setPublishError(err instanceof Error && err.message ? err.message : 'Your payment is safe, but we could not finish. Press publish to try again.')
+      setPublishing(false)
+    }
+  }
+
   const steps = getSteps(content.templateType)
+  const base = siteKind(content.templateType).base
+  const slug = subdomain || toSubdomain(content.businessName)
+  const isPro = account?.canPublish ? account.plan === 'pro' : wantPro
+  const mine = content as SavedContent
+  const sample = withExample(mine)
   const lastStep = steps.length - 1
 
   function updateService(index: number, field: keyof Service, value: string) {
@@ -347,7 +302,7 @@ function GeneratePageInner() {
 
   function updateTeamMember(index: number, field: keyof TeamMember, value: string) {
     const teamMembers = [...(content.teamMembers || [])]
-    teamMembers[index] = { ...teamMembers[index], [field]: value }
+    teamMembers[index] = { ...(teamMembers[index] || { name: '', role: '' }), [field]: value }
     setContent({ ...content, teamMembers })
   }
 
@@ -467,118 +422,53 @@ function GeneratePageInner() {
   }
 
   function selectTemplate(id: string) {
-    const updates: Partial<SiteContent> = { templateType: id }
-    // Initialise template-specific defaults
-    if (id === 'trades') {
-      updates.coverageArea = content.coverageArea || ''
-      updates.accreditations = content.accreditations || []
-      updates.emergencyAvailable = content.emergencyAvailable ?? false
-    } else if (id === 'salon') {
-      updates.treatments = content.treatments || [{ name: '', price: '', duration: '' }]
-      updates.teamMembers = content.teamMembers || [{ name: '', role: '' }]
-      updates.bookingUrl = content.bookingUrl || ''
-    } else if (id === 'restaurant') {
-      updates.cuisineType = content.cuisineType || ''
-      updates.menuCategories = content.menuCategories || [{ name: '', items: [{ name: '', description: '', price: '' }] }]
-      updates.openingHours = content.openingHours || [...defaultDays]
-    } else if (id === 'portfolio') {
-      updates.projects = content.projects || [{ title: '', description: '', imageUrl: '' }]
-    } else if (id === 'consultant') {
-      updates.specialisms = content.specialisms || []
-      updates.processSteps = content.processSteps || [{ title: '', description: '' }]
-    }
-    setContent({ ...content, ...updates })
+    setContent(withTemplate(content, id, pickedPalette.current))
+    setWantPro(isProTemplate(id))
   }
 
-  async function handleGenerate() {
-    setGenerating(true)
-    try {
-      const res = await fetch('/api/generate-site', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(content),
-      })
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      setPreviewUrl(url)
-    } catch (err) {
-      console.error('Generation failed:', err)
-    } finally {
-      setGenerating(false)
-    }
+  function saveDraft() {
+    localStorage.setItem(DRAFT, JSON.stringify({ content, subdomain: slug, siteId: editingSiteId, wantPro, pickedPalette: pickedPalette.current }))
   }
 
-  function handleDownload() {
-    if (!previewUrl) return
-    const a = document.createElement('a')
-    a.href = previewUrl
-    a.download = `${content.businessName.toLowerCase().replace(/\s+/g, '-') || 'my-site'}.html`
-    a.click()
+  function signIn() {
+    saveDraft()
+    window.location.href = `/auth/login?returnTo=${encodeURIComponent('/generate?resume=1')}`
   }
 
-  async function handlePublish() {
-    const slug = subdomain || content.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    if (!slug) return
+  async function publish(site: SiteContent, address: string) {
     setPublishing(true)
+    setPublishError('')
     try {
-      const res = await fetch('/api/publish-site', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, subdomain: slug }),
-      })
+      const res = await fetch('/api/publish-site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: site, subdomain: address }) })
       const data = await res.json()
-
-      if (res.status === 401) {
-        // Save draft so they don't lose work after login
-        localStorage.setItem('craftmypage_draft', JSON.stringify({ content, subdomain: slug, step }))
-        window.location.href = '/auth/login?returnTo=/generate'
-        return
-      }
-
-      if (data.error === 'subscription_required' || data.error === 'subscription_inactive') {
-        // Save draft so they don't lose work
-        localStorage.setItem('craftmypage_draft', JSON.stringify({ content, subdomain: slug, step }))
-        setPublishError(data.message || 'A subscription is required to publish.')
-        setNeedsSubscription(true)
-        return
-      }
-
-      if (data.url) {
-        setPublishedUrl(data.url)
-        localStorage.removeItem('craftmypage_draft')
-      } else {
-        console.error('Publish failed:', data.error)
-        setPublishError(data.error || 'Failed to publish. Please try again.')
-      }
-    } catch (err) {
-      console.error('Publish failed:', err)
-      setPublishError('Something went wrong. Please try again.')
+      if (res.status === 401) return signIn()
+      if (!data.url) return setPublishError(data.message || data.error || 'That did not publish. Please try again.')
+      setPublishedUrl(data.url)
+      setSubdomain(data.subdomain)
+      setEditingSiteId(data.id)
+      localStorage.removeItem(DRAFT)
+      localStorage.removeItem('craftmypage_edit_site')
+    } catch {
+      setPublishError('That did not publish. Check your connection and try again.')
     } finally {
       setPublishing(false)
     }
   }
 
-  async function handleCheckout(tier: 'starter' | 'pro', interval: 'monthly' | 'yearly') {
-    const slug = subdomain || content.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    if (!slug) return
-    setCheckingOut(true)
+  async function handleCheckout(tier: 'starter' | 'pro') {
+    setCheckingOut(tier)
+    setPublishError('')
     try {
-      localStorage.setItem('craftmypage_draft', JSON.stringify({ content, subdomain: slug, step }))
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier, interval, subdomain: slug }),
-      })
+      saveDraft()
+      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tier, interval, subdomain: slug }) })
       const data = await res.json()
-      if (data.url) {
-        window.location.href = data.url
-      } else {
-        setPublishError(data.error || 'Failed to start checkout.')
-      }
+      if (res.status === 401) return signIn()
+      if (data.url) window.location.href = data.url
+      else setPublishError(data.error || 'Checkout did not open. Please try again.')
     } catch {
-      setPublishError('Something went wrong. Please try again.')
+      setPublishError('Checkout did not open. Please try again.')
     } finally {
-      setCheckingOut(false)
+      setCheckingOut(null)
     }
   }
 
@@ -587,6 +477,15 @@ function GeneratePageInner() {
   const addBtnClass = "text-sm text-brand-600 hover:text-brand-700 font-medium mt-2"
   const removeBtnClass = "text-sm text-red-500 hover:text-red-600"
   const tagClass = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-neutral-700 text-sm"
+
+  const problem = subdomainProblem(slug)
+  const todo = [
+    ...(content.businessName.trim() ? [] : ['Add your business name.']),
+    ...(content.businessName.trim() && problem ? [problem] : []),
+    ...(content.contact.email || content.contact.phone ? [] : ['Add a phone number or email, so people can reach you.']),
+  ]
+  const ready = !!content.businessName.trim() && !problem
+  const proPages = sitePages(mine)
 
   // Map step index to content type
   // Steps: 0=Template, 1=Business, 2=Style, 3=Template-specific, 4=Testimonials, 5=Contact, 6=Preview
@@ -602,61 +501,53 @@ function GeneratePageInner() {
 
   return (
     <div className="min-h-screen bg-neutral-50 py-12 px-4">
-      <div className="max-w-2xl mx-auto">
+      <div className={`mx-auto ${step === 0 || publishedUrl ? 'max-w-5xl' : 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10'}`}>
+        <div className="min-w-0">
         <h1 className="text-3xl font-bold text-neutral-900 mb-2">Build your website</h1>
-        <p className="text-neutral-500 mb-8">Fill in your details and get a beautiful website in seconds.</p>
+        <p className="text-neutral-500 mb-8">Free to build. You only pay when you want it live.</p>
 
         {/* Step indicator */}
-        <div className="flex gap-1 mb-8">
+        <div className="flex gap-1 mb-4">
           {steps.map((s, i) => (
             <button
               key={s}
-              onClick={() => i <= step && setStep(i)}
-              className={`flex-1 h-1.5 rounded-full transition-colors ${
-                i <= step ? 'bg-brand-500' : 'bg-neutral-200'
-              }`}
-            />
+              type="button"
+              aria-label={`Step ${i + 1}: ${s}`}
+              aria-current={i === step ? 'step' : undefined}
+              disabled={!content.templateType}
+              onClick={() => setStep(i)}
+              className="group flex-1 py-3"
+            >
+              <span className={`block h-1.5 rounded-full transition-colors ${i <= step ? 'bg-brand-500' : 'bg-neutral-200 group-hover:bg-neutral-300'}`} />
+            </button>
           ))}
         </div>
-        <p className="text-sm text-neutral-500 mb-6">Step {step + 1}: {steps[step]}</p>
+        <p className="text-sm text-neutral-500 mb-6">Step {step + 1} of {steps.length}: {steps[step]}</p>
 
         {/* Step 0: Template picker */}
         {step === stepIndex.template && (
-          <div className="space-y-4">
-            <p className="text-sm text-neutral-600 mb-2">What type of business is this for?</p>
-            <div className="grid grid-cols-2 gap-4">
-              {templateTypes.map((t) => {
-                const galleryType = templateToGalleryType[t.id]
-                const galleryTemplate = galleryTemplates.find(gt => gt.type === galleryType)
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => selectTemplate(t.id)}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      content.templateType === t.id
-                        ? 'border-brand-500 ring-2 ring-brand-200'
-                        : 'border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    {galleryTemplate && (
-                      <div className="mb-3 pointer-events-none">
-                        <TemplateMockup palette={defaultGalleryPalette} template={galleryTemplate} isDark={true} />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 mb-1">
-                      <TemplateIcon id={t.id} className="w-5 h-5" />
-                      <p className="font-medium text-neutral-900">{t.name}</p>
-                    </div>
-                    <p className="text-sm text-neutral-500">{t.description}</p>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-center text-sm text-neutral-400 mt-2">
-              <Link href="/templates" className="text-brand-600 hover:text-brand-700 font-medium">
-                Browse all 21 templates
-              </Link>
-            </p>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            {builderTemplates.map((t) => (
+              <button
+                key={t.type}
+                type="button"
+                aria-pressed={content.templateType === t.type}
+                onClick={() => { selectTemplate(t.type); setStep(1); window.scrollTo({ top: 0 }) }}
+                className={`overflow-hidden rounded-xl border-2 bg-white text-left transition-all ${
+                  content.templateType === t.type ? 'border-brand-500 ring-2 ring-brand-200' : 'border-neutral-200 hover:border-neutral-300'
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={templateShot(t.type)} alt="" width={1200} height={750} loading="lazy" className="aspect-[16/10] w-full border-b border-neutral-200 object-cover object-top" />
+                <span className="block p-3 sm:p-4">
+                  <span className="flex flex-wrap items-center gap-2 font-medium text-neutral-900">
+                    {t.name}
+                    {t.pages === 'multi' && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">Pro</span>}
+                  </span>
+                  <span className="mt-1 block text-sm text-neutral-500">{t.bestFor}</span>
+                </span>
+              </button>
+            ))}
           </div>
         )}
 
@@ -720,7 +611,7 @@ function GeneratePageInner() {
                 />
               ) : (
                 <p className="text-sm text-neutral-500 p-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50">
-                  Publish your site first, then come back here to add your own photos — the first one becomes your hero background, up to 20 photos total, 5MB each.
+                  You can add up to 20 photos once your site is live. The first one becomes the main picture.
                 </p>
               )}
             </div>
@@ -729,59 +620,45 @@ function GeneratePageInner() {
 
         {/* Step 2: Palette selection */}
         {step === stepIndex.style && (
-          <div className="grid grid-cols-2 gap-4">
-            {(Object.entries(palettes) as [PaletteKey, typeof palettes[PaletteKey]][]).map(([key, palette]) => (
-              <button
-                key={key}
-                onClick={() => setContent({ ...content, palette: key })}
-                className={`p-4 rounded-xl border-2 text-left transition-all ${
-                  content.palette === key
-                    ? 'border-brand-500 ring-2 ring-brand-200'
-                    : 'border-neutral-200 hover:border-neutral-300'
-                }`}
-              >
-                {/* Mini site mockup */}
-                <div
-                  className="w-full rounded-lg mb-3 overflow-hidden"
-                  style={{ backgroundColor: palette.bg }}
-                >
-                  {/* Nav bar */}
-                  <div className="flex items-center justify-between px-3 py-2" style={{ borderBottom: `1px solid ${palette.accent}25` }}>
-                    <div className="w-8 h-1.5 rounded-full" style={{ backgroundColor: palette.accent }} />
-                    <div className="flex gap-1">
-                      <div className="w-5 h-1 rounded-full" style={{ backgroundColor: palette.text, opacity: 0.3 }} />
-                      <div className="w-5 h-1 rounded-full" style={{ backgroundColor: palette.text, opacity: 0.3 }} />
-                    </div>
-                  </div>
-                  {/* Hero */}
-                  <div className="px-3 py-3">
-                    <div className="w-3/4 h-1.5 rounded-full mb-1" style={{ backgroundColor: palette.text, opacity: 0.9 }} />
-                    <div className="w-1/2 h-1.5 rounded-full mb-2" style={{ backgroundColor: palette.text, opacity: 0.4 }} />
-                    <div className="w-12 h-4 rounded" style={{ backgroundColor: palette.accent }} />
-                  </div>
-                  {/* Cards */}
-                  <div className="px-3 pb-2 grid grid-cols-3 gap-1">
-                    {[1, 2, 3].map(i => (
-                      <div key={i} className="rounded p-1.5" style={{ backgroundColor: `${palette.text}10` }}>
-                        <div className="w-full h-1 rounded-full mb-0.5" style={{ backgroundColor: palette.accent, opacity: 0.4 }} />
-                        <div className="w-3/4 h-1 rounded-full" style={{ backgroundColor: palette.text, opacity: 0.2 }} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <p className="font-medium text-neutral-900">{palette.name}</p>
-                <p className="text-sm text-neutral-500">{palette.description}</p>
+          <div className="space-y-5">
+          <div className="flex w-fit rounded-lg bg-neutral-100 p-1" role="group" aria-label="Light or dark">
+            {(['light', 'dark'] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={content.theme === t} onClick={() => setContent({ ...content, theme: t })} className={`rounded-md px-5 py-2 text-sm font-medium capitalize ${content.theme === t ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500'}`}>
+                {t}
               </button>
             ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {palettes.map((palette) => {
+              const c = siteColours(palette, content.theme)
+              return (
+                <button
+                  key={palette.id}
+                  type="button"
+                  aria-pressed={content.palette === palette.id}
+                  onClick={() => { pickedPalette.current = true; setContent({ ...content, palette: palette.id }) }}
+                  className={`rounded-xl border-2 bg-white p-3 text-left transition-all ${
+                    content.palette === palette.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-neutral-200 hover:border-neutral-300'
+                  }`}
+                >
+                  <span className="mb-2 flex h-14 items-center justify-center gap-3 rounded-lg border border-neutral-200" style={{ backgroundColor: c.bg, color: c.text }}>
+                    <span className="text-lg font-semibold">Aa</span>
+                    <span className="h-6 w-14 rounded-md" style={{ backgroundColor: c.button }} />
+                  </span>
+                  <span className="text-sm font-medium text-neutral-900">{palette.name}</span>
+                </button>
+              )
+            })}
+          </div>
           </div>
         )}
 
         {/* Step 3: Template-specific fields */}
         {step === stepIndex.templateSpecific && (
           <div className="space-y-6">
-            <p className="text-sm text-neutral-400">These fields are optional. Skip this step if you do not have this information yet.</p>
+            <p className="text-sm text-neutral-400">Fill in what you have. Anything you leave empty stays off your site.</p>
             {/* Standard — Services (same as before) */}
-            {content.templateType === 'standard' && (
+            {base === 'standard' && (
               <>
                 {content.services.map((service, i) => (
                   <div key={i} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3">
@@ -819,7 +696,7 @@ function GeneratePageInner() {
             )}
 
             {/* Trades */}
-            {content.templateType === 'trades' && (
+            {base === 'trades' && (
               <>
                 <div>
                   <label className={labelClass}>Coverage area</label>
@@ -909,7 +786,7 @@ function GeneratePageInner() {
             )}
 
             {/* Salon */}
-            {content.templateType === 'salon' && (
+            {base === 'salon' && (
               <>
                 <div>
                   <label className={labelClass}>Booking URL (optional)</label>
@@ -988,7 +865,7 @@ function GeneratePageInner() {
             )}
 
             {/* Restaurant */}
-            {content.templateType === 'restaurant' && (
+            {base === 'restaurant' && (
               <>
                 <div>
                   <label className={labelClass}>Cuisine type</label>
@@ -1071,7 +948,7 @@ function GeneratePageInner() {
             )}
 
             {/* Portfolio */}
-            {content.templateType === 'portfolio' && (
+            {base === 'portfolio' && (
               <>
                 <p className="text-sm font-medium text-neutral-700 mb-3">Projects</p>
                 {(content.projects || []).map((project, i) => (
@@ -1108,7 +985,7 @@ function GeneratePageInner() {
             )}
 
             {/* Consultant */}
-            {content.templateType === 'consultant' && (
+            {base === 'consultant' && (
               <>
                 <div>
                   <label className={labelClass}>Specialisms</label>
@@ -1201,13 +1078,41 @@ function GeneratePageInner() {
                 ))}
               </>
             )}
+
+            {base !== 'restaurant' && (
+              <details className="rounded-xl border border-neutral-200 bg-white p-4" open={!!content.openingHours?.some((h) => h.hours)}>
+                <summary className="cursor-pointer text-sm font-medium text-neutral-700">Opening hours</summary>
+                <div className="mt-4 space-y-2">
+                  {(content.openingHours || defaultDays).map((oh, i) => (
+                    <label key={oh.day} className="grid grid-cols-3 items-center gap-3 text-sm text-neutral-600">
+                      {oh.day}
+                      <input className={`${inputClass} col-span-2`} placeholder="9am to 5pm, or Closed" value={oh.hours} onChange={e => updateOpeningHour(i, e.target.value)} />
+                    </label>
+                  ))}
+                </div>
+              </details>
+            )}
+            {base !== 'salon' && (
+              <details className="rounded-xl border border-neutral-200 bg-white p-4" open={!!content.teamMembers?.some((m) => m.name)}>
+                <summary className="cursor-pointer text-sm font-medium text-neutral-700">Your team</summary>
+                <div className="mt-4 space-y-3">
+                  {(content.teamMembers?.length ? content.teamMembers : [{ name: '', role: '' }]).map((m, i) => (
+                    <div key={i} className="grid grid-cols-2 gap-3">
+                      <input aria-label={`Name of person ${i + 1}`} className={inputClass} placeholder="Name" value={m.name} onChange={e => updateTeamMember(i, 'name', e.target.value)} />
+                      <input aria-label={`What person ${i + 1} does`} className={inputClass} placeholder="What they do" value={m.role} onChange={e => updateTeamMember(i, 'role', e.target.value)} />
+                    </div>
+                  ))}
+                  <button type="button" onClick={addTeamMember} className={addBtnClass}>+ Add another person</button>
+                </div>
+              </details>
+            )}
           </div>
         )}
 
         {/* Step 4: Testimonials */}
         {step === stepIndex.testimonials && (
           <div className="space-y-6">
-            <p className="text-sm text-neutral-400">No testimonials yet? Skip this step — the section will not appear on your site.</p>
+            <p className="text-sm text-neutral-400">Only use real reviews. None yet? Skip this and the section stays off your site.</p>
             {content.testimonials.map((testimonial, i) => (
               <div key={i} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3">
                 <p className="text-sm font-medium text-neutral-500">Testimonial {i + 1}</p>
@@ -1285,175 +1190,69 @@ function GeneratePageInner() {
           </div>
         )}
 
-        {/* Step 6: Preview & Download */}
-        {step === stepIndex.preview && (
+        {/* Step 6: Go live */}
+        {step === stepIndex.preview && publishedUrl && (
+          <div className="rounded-xl border border-green-200 bg-green-50 p-6 space-y-4" role="status">
+            <h2 className="text-xl font-semibold text-green-900">Your site is live</h2>
+            <a href={publishedUrl} target="_blank" rel="noopener noreferrer" className="block break-all text-lg text-green-800 underline">{publishedUrl.replace('https://', '')}</a>
+            <p className="text-sm text-green-900">Messages from your contact form arrive in your dashboard. You can change your site any time and publish again.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => { setPublishedUrl(null); setStep(1) }} className="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800">Add your photos</button>
+              <Link href="/dashboard" className="rounded-lg border border-green-300 bg-white px-5 py-2.5 text-sm font-semibold text-green-900 hover:bg-green-100">Go to your dashboard</Link>
+            </div>
+            <p className="text-xs text-green-900">You can take the CraftMyPage line off the bottom for £{BRANDING_REMOVAL_MONTHLY} a month, from your dashboard.</p>
+          </div>
+        )}
+
+        {step === stepIndex.preview && !publishedUrl && (
           <div className="space-y-6">
-            {!previewUrl && !generating && (
-              <div className="text-center py-12">
-                <h2 className="text-xl font-semibold text-neutral-900 mb-2">Ready to generate</h2>
-                <p className="text-neutral-500 mb-6">
-                  {content.businessName || 'Your site'} with {palettes[content.palette].name} palette
-                </p>
-                <button
-                  onClick={handleGenerate}
-                  className="px-8 py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700"
-                >
-                  Generate my website
-                </button>
+            <div>
+              <label className={labelClass} htmlFor="address">Your web address</label>
+              <div className="flex items-center gap-2">
+                <input id="address" className={inputClass} placeholder={toSubdomain(content.businessName) || 'your-business'} value={subdomain} onChange={e => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40))} />
+                <span className="whitespace-nowrap text-sm text-neutral-500">.{SITE_DOMAIN}</span>
+              </div>
+            </div>
+
+            {todo.length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-medium">Before you publish</p>
+                <ul className="mt-1 list-disc pl-5">{todo.map((t) => <li key={t}>{t}</li>)}</ul>
               </div>
             )}
+            {publishError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{publishError}</p>}
 
-            {generating && (
-              <div className="text-center py-12">
-                <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-neutral-500">Generating your website...</p>
-              </div>
-            )}
-
-            {previewUrl && (
+            {publishing ? (
+              <p className="py-8 text-center text-neutral-600" role="status">{paid ? 'Payment received. Putting your site live...' : 'Putting your site live...'}</p>
+            ) : account?.canPublish ? (
+              <button type="button" onClick={() => publish(content, slug)} disabled={!ready} className="w-full rounded-lg bg-brand-600 px-6 py-3.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {editingSiteId ? 'Publish your changes' : 'Publish your site'}
+              </button>
+            ) : (
               <div className="space-y-4">
-                <iframe
-                  src={previewUrl}
-                  className="w-full h-[600px] rounded-xl border border-neutral-200"
-                  title="Site preview"
-                />
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleDownload}
-                    className="flex-1 px-6 py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700"
-                  >
-                    Download HTML
-                  </button>
-                  <button
-                    onClick={() => { setPreviewUrl(null); handleGenerate() }}
-                    className="px-6 py-3 border border-neutral-300 text-neutral-700 rounded-lg font-medium hover:bg-neutral-100"
-                  >
-                    Regenerate
-                  </button>
+                <div className="flex w-fit rounded-lg bg-neutral-100 p-1" role="group" aria-label="How often to pay">
+                  {(['monthly', 'yearly'] as const).map((i) => (
+                    <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className={`rounded-md px-4 py-2 text-sm font-medium capitalize ${interval === i ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500'}`}>{i}</button>
+                  ))}
                 </div>
-
-                {/* Publish section */}
-                {!publishedUrl ? (
-                  <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3">
-                    <p className="text-sm font-medium text-neutral-700">Publish to the web</p>
-                    <div className="flex gap-2 items-center">
-                      <input
-                        className={inputClass}
-                        placeholder={content.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'my-site'}
-                        value={subdomain}
-                        onChange={e => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                      />
-                      <span className="text-sm text-neutral-400 whitespace-nowrap">.craftmypage.com</span>
-                    </div>
-                    <button
-                      data-publish-btn
-                      onClick={handlePublish}
-                      disabled={publishing}
-                      className="w-full px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:opacity-50"
-                    >
-                      {publishing ? 'Publishing...' : 'Publish live'}
-                    </button>
-                    <p className="text-xs text-neutral-400 text-center">You can update your site content any time from your dashboard.</p>
-                    {publishError && !needsSubscription && (
-                      <div className="p-3 rounded-lg bg-red-50 border border-red-200">
-                        <p className="text-sm text-red-800">{publishError}</p>
-                      </div>
-                    )}
-                    {needsSubscription && (
-                      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-4">
-                        <p className="text-sm font-medium text-amber-800">Choose a plan to publish your site</p>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="rounded-lg border border-neutral-200 bg-white p-3 space-y-2">
-                            <p className="text-sm font-semibold text-neutral-900">Starter</p>
-                            <p className="text-xs text-neutral-500">Single-page site</p>
-                            <p className="text-lg font-bold text-neutral-900">£9<span className="text-xs font-normal text-neutral-400">/mo</span></p>
-                            <button
-                              onClick={() => handleCheckout('starter', 'monthly')}
-                              disabled={checkingOut}
-                              className="w-full py-2 text-xs font-semibold rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-                            >
-                              {checkingOut ? 'Loading...' : 'Subscribe'}
-                            </button>
-                          </div>
-                          <div className="rounded-lg border-2 border-brand-600 bg-white p-3 space-y-2">
-                            <p className="text-sm font-semibold text-neutral-900">Pro</p>
-                            <p className="text-xs text-neutral-500">Multi-page site</p>
-                            <p className="text-lg font-bold text-neutral-900">£19<span className="text-xs font-normal text-neutral-400">/mo</span></p>
-                            <button
-                              onClick={() => handleCheckout('pro', 'monthly')}
-                              disabled={checkingOut}
-                              className="w-full py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50"
-                            >
-                              {checkingOut ? 'Loading...' : 'Subscribe'}
-                            </button>
-                          </div>
-                        </div>
-                        <p className="text-xs text-neutral-400 text-center">30-day money-back guarantee. Cancel any time.</p>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {/* Success banner */}
-                    <div className="p-5 rounded-xl border border-green-200 bg-green-50 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <p className="text-sm font-semibold text-green-800">Your site is live!</p>
-                      </div>
-                      <a
-                        href={publishedUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-green-700 underline text-sm break-all block"
-                      >
-                        {publishedUrl}
-                      </a>
-                    </div>
-
-                    {/* Upsell cards */}
-                    <div className="p-5 rounded-xl border border-neutral-200 bg-white space-y-4">
-                      <p className="text-sm font-semibold text-neutral-900">Make it yours</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
-                          onClick={() => window.location.href = '/dashboard'}
-                          className="p-4 rounded-lg border border-neutral-200 hover:border-brand-300 hover:bg-brand-50/50 transition-all text-left group"
-                        >
-                          <div className="flex items-center gap-2 mb-1">
-                            <svg className="w-4 h-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
-                            </svg>
-                            <span className="text-sm font-semibold text-neutral-900">Custom domain</span>
-                          </div>
-                          <p className="text-xs text-neutral-500">
-                            Use yourbusiness.co.uk instead of a subdomain. From £10/yr.
-                          </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(['starter', 'pro'] as const).map((tier) => {
+                    const chosen = (tier === 'pro') === wantPro
+                    return (
+                      <div key={tier} className={`flex flex-col rounded-xl border-2 bg-white p-4 ${chosen ? 'border-brand-600' : 'border-neutral-200'}`}>
+                        <button type="button" aria-pressed={chosen} onClick={() => setWantPro(tier === 'pro')} className="flex-1 text-left">
+                          <span className="block font-semibold text-neutral-900">{PLANS[tier].name}</span>
+                          <span className="mt-1 block text-2xl font-bold text-neutral-900">£{PLANS[tier][interval]}<span className="text-sm font-normal text-neutral-500"> a {interval === 'monthly' ? 'month' : 'year'}</span></span>
+                          <span className="mt-2 block text-sm text-neutral-600">{tier === 'pro' ? `${proPages.length} pages: ${proPages.map((p) => p.title).join(', ')}` : 'Everything on one page'}</span>
                         </button>
-                        <button
-                          onClick={() => window.location.href = '/dashboard'}
-                          className="p-4 rounded-lg border border-neutral-200 hover:border-brand-300 hover:bg-brand-50/50 transition-all text-left group"
-                        >
-                          <div className="flex items-center gap-2 mb-1">
-                            <svg className="w-4 h-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                            </svg>
-                            <span className="text-sm font-semibold text-neutral-900">Remove branding</span>
-                          </div>
-                          <p className="text-xs text-neutral-500">
-                            Remove the CraftMyPage footer for a clean, white-label look. £3/mo.
-                          </p>
+                        <button type="button" onClick={() => handleCheckout(tier)} disabled={!ready || !!checkingOut} className={`mt-4 w-full rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${chosen ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'}`}>
+                          {checkingOut === tier ? 'Opening checkout...' : `Go live with ${PLANS[tier].name}`}
                         </button>
                       </div>
-                      <a
-                        href="/dashboard"
-                        className="text-xs text-brand-600 hover:text-brand-700 font-medium"
-                      >
-                        Go to dashboard to manage your site
-                      </a>
-                    </div>
-                  </div>
-                )}
+                    )
+                  })}
+                </div>
+                <p className="text-sm text-neutral-500">{account ? '' : 'You will sign in first. Your site is saved while you do. '}Cancel any time. Full refund within 30 days, with a button in your dashboard.</p>
               </div>
             )}
           </div>
@@ -1480,7 +1279,7 @@ function GeneratePageInner() {
             {step < lastStep && (
               <button
                 onClick={() => setStep(step + 1)}
-                disabled={step === 0 && !content.templateType}
+                disabled={!content.templateType}
                 className="px-6 py-2 bg-neutral-900 text-white rounded-lg font-medium hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 Next
@@ -1488,6 +1287,22 @@ function GeneratePageInner() {
             )}
           </div>
         </div>
+        </div>
+
+        {step > 0 && !publishedUrl && (
+          <>
+            <div className={peek ? 'fixed inset-0 z-50 flex flex-col bg-neutral-50 p-4 lg:sticky lg:top-20 lg:z-0 lg:h-[calc(100vh-7rem)] lg:p-0' : 'hidden lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-7rem)] lg:flex-col'}>
+              <SitePreview
+                className="min-h-0 flex-1"
+                content={step === 6 ? mine : sample.content}
+                multiPage={isPro}
+                note={step === 6 ? 'This is what goes live' : sample.borrowed ? 'Example words fill the gaps for now' : 'Your site so far'}
+              />
+              {peek && <button type="button" onClick={() => setPeek(false)} className="mt-3 rounded-lg bg-neutral-900 px-6 py-3 font-medium text-white lg:hidden">Back to editing</button>}
+            </div>
+            {!peek && <button type="button" onClick={() => setPeek(true)} className="mt-6 w-full rounded-lg border border-neutral-300 bg-white px-6 py-3 font-medium text-neutral-800 lg:hidden">See your site</button>}
+          </>
+        )}
       </div>
     </div>
   )

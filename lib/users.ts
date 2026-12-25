@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { encrypt, decrypt } from '@/lib/encryption'
+import { readCustomerId } from '@/lib/subscription-rules'
 
 /**
  * Find or create a user from Auth0 session data.
@@ -22,7 +23,7 @@ export async function findOrCreateUser(auth0User: {
       ...user,
       email: decrypt(user.email),
       name: user.name ? decrypt(user.name) : null,
-      stripeCustomerId: user.stripeCustomerId ? decrypt(user.stripeCustomerId) : null,
+      stripeCustomerId: readCustomerId(user.stripeCustomerId, decrypt),
     }
   }
 
@@ -54,16 +55,16 @@ export async function getDecryptedUser(userId: string) {
     ...user,
     email: decrypt(user.email),
     name: user.name ? decrypt(user.name) : null,
-    stripeCustomerId: user.stripeCustomerId ? decrypt(user.stripeCustomerId) : null,
+    stripeCustomerId: readCustomerId(user.stripeCustomerId, decrypt),
   }
 }
 
 /**
- * Update encrypted Stripe customer ID
+ * Save the Stripe customer ID as Stripe gives it: payment events look accounts up by it.
  */
 export async function setStripeCustomerId(userId: string, stripeCustomerId: string) {
   return prisma.user.update({
     where: { id: userId },
-    data: { stripeCustomerId: encrypt(stripeCustomerId) },
+    data: { stripeCustomerId },
   })
 }

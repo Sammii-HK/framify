@@ -84,13 +84,13 @@ function DownloadContent() {
           <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 text-left">
             <p className="text-sm font-semibold text-neutral-900 dark:text-white mb-1">Rather skip the setup entirely?</p>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
-              Deploy this template on CraftMyPage and we handle hosting, your domain, SSL, and deployment, live in minutes.
+              Build it here instead: fill in your details, and hosting and a web address are included.
             </p>
             <Link
               href={templateType ? `/generate?template=${templateType}` : '/generate'}
               className="inline-flex items-center justify-center w-full rounded-lg bg-brand-600 hover:bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
             >
-              Deploy it for me
+              Build it here
             </Link>
           </div>
         )}

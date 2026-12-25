@@ -1,3 +1,4 @@
+import { appUrl as siteUrl } from '@/lib/plans'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { corsHeaders, handleCORS } from '@/lib/cors'
@@ -75,8 +76,8 @@ export async function GET(
       licenseType: template.licenseType || 'personal',
       thumbnailUrl: template.thumbnailUrl,
       previewUrl: template.framerUrl,
-      viewUrl: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/template/${template.id}`,
-      purchaseUrl: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/template/${template.id}?purchase=true`,
+      viewUrl: `${siteUrl()}/template/${template.id}`,
+      purchaseUrl: `${siteUrl()}/template/${template.id}?purchase=true`,
       stats: {
         views: template.viewCount,
         downloads: template.downloadCount,

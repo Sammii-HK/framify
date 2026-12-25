@@ -1,3 +1,4 @@
+import { appUrl as siteUrl } from '@/lib/plans'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth0 } from '@/lib/auth0'
 import { prisma } from '@/lib/prisma'
@@ -55,7 +56,7 @@ export async function POST(
     }
 
     // Paid component — create Stripe Checkout session
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const appUrl = siteUrl()
 
     const checkoutSession = await createCheckoutSession({
       productName: component.name || 'CraftMyPage Component',

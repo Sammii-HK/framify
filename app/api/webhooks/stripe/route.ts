@@ -6,6 +6,7 @@ import { provisionDomain, type RegistrantContact } from '@/lib/domain-automation
 import { flipAutoRenew } from '@/lib/domain-renewal'
 import { sendGalleryPurchaseNurture } from '@/lib/email'
 import { getTemplate } from '@/lib/template-data'
+import { activateSubscription, userForCustomer } from '@/lib/subscription'
 
 /**
  * POST /api/webhooks/stripe
@@ -32,75 +33,9 @@ export async function POST(req: NextRequest) {
 
         // ── Subscription checkout ──
         if (session.mode === 'subscription' && metadata.type === 'subscription') {
-          const { tier, subdomain, siteId } = metadata
-          const subscriptionId = typeof session.subscription === 'string'
-            ? session.subscription
-            : (session.subscription as Stripe.Subscription)?.id ?? null
-          const customerId = typeof session.customer === 'string'
-            ? session.customer
-            : (session.customer as Stripe.Customer)?.id ?? null
-
-          console.log(
-            `[Subscription] Checkout completed: tier=${tier}, subdomain=${subdomain}, ` +
-            `subscription=${subscriptionId}, customer=${customerId}`
-          )
-
-          if (!customerId || !subscriptionId) {
-            console.error('[Subscription] Missing customer or subscription ID')
-            break
-          }
-
-          // Find user by email from checkout session
-          const customerEmail = session.customer_email || session.customer_details?.email
-          if (!customerEmail) {
-            console.error('[Subscription] No customer email in session')
-            break
-          }
-
-          const user = await prisma.user.findFirst({
-            where: { email: customerEmail },
-          })
-
-          if (!user) {
-            console.error(`[Subscription] No user found for email ${customerEmail}`)
-            break
-          }
-
-          // Update user with subscription info
-          await prisma.user.update({
-            where: { id: user.id },
-            data: {
-              plan: tier || 'starter',
-              stripeCustomerId: customerId,
-              stripeSubscriptionId: subscriptionId,
-              subscriptionStatus: 'active',
-            },
-          })
-
-          // Update site tier and publish
-          if (siteId) {
-            await prisma.site.update({
-              where: { id: siteId },
-              data: {
-                tier: tier || 'starter',
-                status: 'PUBLISHED',
-              },
-            })
-          } else if (subdomain) {
-            // Update by subdomain if no siteId
-            const site = await prisma.site.findUnique({ where: { subdomain } })
-            if (site && site.userId === user.id) {
-              await prisma.site.update({
-                where: { id: site.id },
-                data: {
-                  tier: tier || 'starter',
-                  status: 'PUBLISHED',
-                },
-              })
-            }
-          }
-
-          console.log(`[Subscription] Activated ${tier} for user ${user.id}`)
+          const paid = await activateSubscription(session)
+          if (paid) console.log(`[Subscription] Activated ${paid.tier} for user ${paid.userId}`)
+          else console.error(`[Subscription] Paid checkout ${session.id} could not be matched to an account`)
           break
         }
 
@@ -318,9 +253,10 @@ export async function POST(req: NextRequest) {
         }
 
         // ── Subscription invoice ──
-        const user = await prisma.user.findFirst({
-          where: { stripeCustomerId: customerId },
-        })
+        // The £3 branding add-on has its own invoices. They say nothing about the plan.
+        const about = invoice.parent?.subscription_details?.metadata
+        if (about?.type === 'branding_removal') break
+        const user = await userForCustomer(customerId, about?.userId)
 
         if (!user) {
           console.warn(`[Webhook] invoice.payment_succeeded: no user for customer ${customerId}`)
@@ -410,9 +346,10 @@ export async function POST(req: NextRequest) {
         }
 
         // ── Subscription invoice failed ──
-        const user = await prisma.user.findFirst({
-          where: { stripeCustomerId: customerId },
-        })
+        // The £3 branding add-on has its own invoices. They say nothing about the plan.
+        const about = invoice.parent?.subscription_details?.metadata
+        if (about?.type === 'branding_removal') break
+        const user = await userForCustomer(customerId, about?.userId)
 
         if (!user) {
           console.warn(`[Webhook] invoice.payment_failed: no user for customer ${customerId}`)
@@ -457,9 +394,7 @@ export async function POST(req: NextRequest) {
 
         if (isBrandingRemoval) {
           // Re-enable branding on all sites owned by this customer
-          const user = await prisma.user.findFirst({
-            where: { stripeCustomerId: customerId },
-          })
+          const user = await userForCustomer(customerId, subscription.metadata?.userId)
           if (user) {
             await prisma.site.updateMany({
               where: { userId: user.id, hideBranding: true },
@@ -470,9 +405,7 @@ export async function POST(req: NextRequest) {
           break
         }
 
-        const user = await prisma.user.findFirst({
-          where: { stripeCustomerId: customerId },
-        })
+        const user = await userForCustomer(customerId, subscription.metadata?.userId)
 
         if (!user) {
           console.warn(`[Webhook] customer.subscription.deleted: no user for customer ${customerId}`)
@@ -511,9 +444,10 @@ export async function POST(req: NextRequest) {
           break
         }
 
-        const user = await prisma.user.findFirst({
-          where: { stripeCustomerId: customerId },
-        })
+        // The £3 branding add-on is its own subscription. It must not change the plan's status.
+        if (subscription.metadata?.type === 'branding_removal' || subscription.items?.data?.some(i => i.price?.id && i.price.id === process.env.STRIPE_PRICE_BRANDING_REMOVAL)) break
+
+        const user = await userForCustomer(customerId, subscription.metadata?.userId)
 
         if (!user) {
           console.warn(`[Webhook] customer.subscription.updated: no user for customer ${customerId}`)
