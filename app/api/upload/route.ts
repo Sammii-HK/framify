@@ -3,19 +3,13 @@ import { auth0 } from '@/lib/auth0'
 import { findOrCreateUser } from '@/lib/users'
 import { prisma } from '@/lib/prisma'
 import { uploadImage, deleteImage, buildImageKey, keyFromUrl } from '@/lib/r2'
+import { IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/lib/images'
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5 MB
 const MAX_IMAGES_PER_SITE = 20
-const ALLOWED_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-])
 
 // ---------------------------------------------------------------------------
 // POST /api/upload — upload an image to R2
@@ -53,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate file type
-    if (!ALLOWED_TYPES.has(file.type)) {
+    if (!IMAGE_TYPES.includes(file.type)) {
       return NextResponse.json(
         { error: 'Invalid file type. Allowed: jpg, png, webp, gif' },
         { status: 400 },
@@ -61,9 +55,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate file size
-    if (file.size > MAX_FILE_SIZE) {
+    if (file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { error: 'File too large. Maximum size is 5 MB' },
+        { error: 'File too large. Maximum size is 4 MB' },
         { status: 400 },
       )
     }

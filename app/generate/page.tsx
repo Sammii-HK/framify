@@ -270,6 +270,8 @@ function GeneratePageInner() {
   const isPro = account?.canPublish ? account.plan === 'pro' : wantPro
   const mine = content as SavedContent
   const sample = withExample(mine)
+  const photos = [...(content.images?.hero ? [{ url: content.images.hero, alt: '' }] : []), ...(content.images?.gallery || [])]
+    .map((p) => ({ ...p, filename: p.url.split('/').slice(3).join('/') }))
   const lastStep = steps.length - 1
 
   function updateService(index: number, field: keyof Service, value: string) {
@@ -588,26 +590,27 @@ function GeneratePageInner() {
                 <ImageUpload
                   siteId={editingSiteId}
                   maxImages={20}
-                  onUpload={({ url, alt }) => setContent({
-                    ...content,
-                    images: content.images?.hero
-                      ? { ...content.images, gallery: [...(content.images?.gallery || []), { url, alt }] }
-                      : { ...content.images, hero: url, gallery: content.images?.gallery || [] },
-                  })}
-                  onDelete={(url) => setContent({
-                    ...content,
+                  existingImages={photos}
+                  onUpload={({ url, alt }) => setContent((c) => ({
+                    ...c,
+                    images: c.images?.hero
+                      ? { ...c.images, gallery: [...(c.images.gallery || []), { url, alt }] }
+                      : { ...c.images, hero: url, gallery: c.images?.gallery || [] },
+                  }))}
+                  onDelete={(url) => setContent((c) => ({
+                    ...c,
                     images: {
-                      hero: content.images?.hero === url ? undefined : content.images?.hero,
-                      gallery: (content.images?.gallery || []).filter(g => g.url !== url),
+                      hero: c.images?.hero === url ? undefined : c.images?.hero,
+                      gallery: (c.images?.gallery || []).filter(g => g.url !== url),
                     },
-                  })}
-                  onAltChange={(url, alt) => setContent({
-                    ...content,
+                  }))}
+                  onAltChange={(url, alt) => setContent((c) => ({
+                    ...c,
                     images: {
-                      ...content.images,
-                      gallery: (content.images?.gallery || []).map(g => g.url === url ? { ...g, alt } : g),
+                      ...c.images,
+                      gallery: (c.images?.gallery || []).map(g => g.url === url ? { ...g, alt } : g),
                     },
-                  })}
+                  }))}
                 />
               ) : (
                 <p className="text-sm text-neutral-500 p-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50">

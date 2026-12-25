@@ -7,6 +7,7 @@ import { demoSite, withExample } from './demo-sites.ts'
 import { builderTemplates, palettes, templateShot } from './template-data.ts'
 import { readHost } from './hosts.ts'
 import { appUrl, PLANS, subdomainProblem, toSubdomain } from './plans.ts'
+import { fitWithin, isImageKey, MAX_UPLOAD_BYTES } from './images.ts'
 import { isOwner, paidSubscription, publishState, readCustomerId, refundablePayments } from './subscription-rules.ts'
 
 const words = (html: string) => html.replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -70,6 +71,7 @@ test('web addresses reach the right place', () => {
   assert.deepEqual(readHost('craftmypage.com'), { kind: 'main' })
   assert.deepEqual(readHost('WWW.craftmypage.com:443'), { kind: 'www' })
   assert.deepEqual(readHost('bloom.craftmypage.com'), { kind: 'site', subdomain: 'bloom' })
+  assert.deepEqual(readHost('uploads.craftmypage.com'), { kind: 'uploads' })
   assert.deepEqual(readHost('framify-abc.vercel.app'), { kind: 'main' })
   assert.deepEqual(readHost('notcraftmypage.com'), { kind: 'main' })
 })
@@ -115,4 +117,12 @@ test('no page types its own price, or promises what the sites do not do', () => 
   }
   assert.ok(PLANS.starter.yearly < PLANS.starter.monthly * 12)
   assert.ok(readdirSync('app/api').length)
+})
+
+test('photos: only our own file names can be fetched, and big phone photos are shrunk', () => {
+  assert.ok(isImageKey('cmy3btvye0001/1798223000000-my-shop.jpg'))
+  for (const bad of ['', 'x', '../secret', 'a/1-../b', 'a/b/1-x.jpg', '_check/1-x.txt', 'a/1-x y.jpg']) assert.ok(!isImageKey(bad), bad)
+  assert.deepEqual(fitWithin(4032, 3024), { width: 2000, height: 1500 })
+  assert.deepEqual(fitWithin(800, 600), { width: 800, height: 600 })
+  assert.ok(MAX_UPLOAD_BYTES < 4.5 * 1024 * 1024)
 })

@@ -8,6 +8,11 @@ export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
   if (host.kind === 'www') return NextResponse.redirect(`https://${SITE_DOMAIN}${pathname}${search}`, 308)
+  if (host.kind === 'uploads') {
+    const url = request.nextUrl.clone()
+    url.pathname = `/api/uploads${pathname}`
+    return NextResponse.rewrite(url)
+  }
   if (host.kind === 'site') {
     // Only the customer's website is served here: never our pages, sign-in or API.
     const url = request.nextUrl.clone()
